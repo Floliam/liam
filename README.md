@@ -71,6 +71,12 @@ reproduziert die unabhängig gerechneten Werte exakt:
 Der Wandaufbau aus dem U-Wert-Kapitel (Innenputz / Hochlochziegel / 18 cm EPS / Putz)
 ergibt U = 0,169 W/m²K.
 
+## Weiteres Projekt: Physics Universe
+
+Interaktive Physik-Lernplattform für das 1. Semester (Lektionen, Simulationen, Spiele,
+Prüfungstraining). Quelle in `physics-universe/`, gebaute Seite in `physics/`
+→ https://floliam.github.io/liam/physics/ – Details in `physics-universe/README.md`.
+
 ## Aufbau des Repositories
 
 | Datei | |
