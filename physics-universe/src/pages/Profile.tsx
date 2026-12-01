@@ -14,6 +14,7 @@ export default function Profile() {
   const lv = levelOf(s.xp);
   const [name, setName] = useState(s.name);
   const [msg, setMsg] = useState('');
+  const [sure, setSure] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const exportData = () => {
     const blob = new Blob([JSON.stringify(s, null, 2)], { type: 'application/json' });
@@ -88,7 +89,12 @@ export default function Profile() {
           <button type="button" className="btn-ghost" onClick={exportData}>⬇ Fortschritt exportieren</button>
           <button type="button" className="btn-ghost" onClick={() => file.current?.click()}>⬆ Fortschritt importieren</button>
           <input ref={file} type="file" accept="application/json" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; setMsg(st.importState(await f.text()) ? 'Fortschritt importiert.' : 'Datei ungültig.'); e.target.value = ''; }} />
-          <button type="button" className="btn-ghost text-rose-300" onClick={() => { if (confirm('Wirklich den gesamten Fortschritt löschen?')) { st.reset(); setMsg('Fortschritt zurückgesetzt.'); } }}>🗑 Zurücksetzen</button>
+          {!sure
+            ? <button type="button" className="btn-ghost text-rose-300" onClick={() => setSure(true)}>🗑 Zurücksetzen</button>
+            : <>
+              <button type="button" className="btn-ghost border-rose-400/50 text-rose-300" onClick={() => { st.reset(); setSure(false); setMsg('Fortschritt zurückgesetzt.'); }}>Ja, alles löschen</button>
+              <button type="button" className="btn-ghost" onClick={() => setSure(false)}>Abbrechen</button>
+            </>}
         </div>
         {msg && <p className="text-sm text-emerald-300">{msg}</p>}
         <p className="text-xs text-slate-500">Alle Daten liegen ausschließlich lokal in deinem Browser (localStorage). Export/Import erlaubt das Übertragen auf andere Geräte.</p>

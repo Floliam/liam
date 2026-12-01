@@ -51,6 +51,7 @@ export default function TestPage({ kind, arg }: { kind: string; arg?: string }) 
   const [ans, setAns] = useState<Record<number, string>>({});
   const [submitted, setSubmitted] = useState(false);
   const [left, setLeft] = useState((test?.minutes ?? 0) * 60);
+  const [warn, setWarn] = useState(false);
 
   useEffect(() => {
     if (!started || submitted || !test?.minutes) return;
@@ -172,7 +173,9 @@ export default function TestPage({ kind, arg }: { kind: string; arg?: string }) 
       <div className="mt-4 flex justify-between gap-2">
         <button type="button" className="btn-ghost" disabled={idx === 0} onClick={() => setIdx((i) => i - 1)}>← Zurück</button>
         {idx < items.length - 1 ? <button type="button" className="btn-primary" onClick={() => setIdx((i) => i + 1)}>Weiter →</button>
-          : <button type="button" className="btn-primary" onClick={() => { if (answered < items.length && !confirm(`${items.length - answered} Aufgaben sind unbeantwortet. Trotzdem abgeben?`)) return; submit(); }}>Abgeben ✓</button>}
+          : answered < items.length && !warn
+            ? <button type="button" className="btn-primary" onClick={() => setWarn(true)}>Abgeben ✓</button>
+            : <button type="button" className="btn-primary" onClick={submit}>{answered < items.length ? `Trotzdem abgeben (${items.length - answered} offen)` : 'Abgeben ✓'}</button>}
       </div>
     </div>
   );
