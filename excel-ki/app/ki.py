@@ -106,7 +106,11 @@ class ClaudeKI:
     name = "Claude (online)"
 
     def __init__(self, cfg: dict):
-        import anthropic
+        try:
+            import anthropic
+        except ImportError:
+            raise SystemExit("Für \"ki_backend\": \"claude\" fehlt das Paket anthropic "
+                             "(python -m pip install anthropic). Ohne Internet: \"lokal\" verwenden.")
         self.cfg = cfg
         schluessel = None
         datei = os.path.join(STICK, cfg.get("api_key_datei", ""))

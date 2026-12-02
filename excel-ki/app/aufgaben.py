@@ -13,7 +13,42 @@ from __future__ import annotations
 import json
 import re
 
+import os
+
 from excel_quelle import ADRESSE, Schnappschuss
+
+
+def _funktionsnamen_laden() -> dict[str, str]:
+    """Tabelle Deutsch→Englisch aus excel_wissen.md (eine Quelle für KI und Programm)."""
+    pfad = os.path.join(os.path.dirname(os.path.abspath(__file__)), "excel_wissen.md")
+    with open(pfad, encoding="utf-8") as f:
+        text = f.read()
+    abschnitt = text.split("## Funktionsnamen", 1)[1].split("##", 1)[0]
+    return {de.upper(): en for de, en in re.findall(r"([A-ZÄÖÜ][A-ZÄÖÜ0-9.]*)→([A-Z][A-Z0-9.]*)", abschnitt)}
+
+
+DE_EN = _funktionsnamen_laden()
+DE_EN_WORTE = {"WAHR": "TRUE", "FALSCH": "FALSE"}
+
+
+def formel_nach_englisch(formel: str) -> str:
+    """Kleine lokale Modelle liefern oft deutsche Formeln (=SUMME(A1;A2)).
+    Excel erwartet beim Eintragen über .Formula aber Englisch – also übersetzen.
+    Texte in Anführungszeichen bleiben unverändert."""
+    if not formel.startswith("="):
+        return formel
+    teile = re.split(r'("(?:[^"]|"")*")', formel)  # gerade Indizes = Formelcode, ungerade = "Text"
+    deutsch_trenner = any(";" in t for t in teile[::2])
+    for i in range(0, len(teile), 2):
+        t = teile[i]
+        if deutsch_trenner:
+            t = re.sub(r"(?<=\d),(?=\d)", ".", t)  # 1,5 → 1.5
+            t = t.replace(";", ",")
+        t = re.sub(r"([A-Za-zÄÖÜäöü][A-Za-zÄÖÜäöü0-9.]*)(\s*\()",
+                   lambda m: {**DE_EN, **DE_EN_WORTE}.get(m.group(1).upper(), m.group(1)) + m.group(2), t)
+        t = re.sub(r"\b(WAHR|FALSCH)\b(?!\s*\()", lambda m: DE_EN_WORTE[m.group(1)], t, flags=re.IGNORECASE)
+        teile[i] = t
+    return "".join(teile)
 
 # Wortanfänge, an denen eine Aufgabe/Frage in einer Zelle erkannt wird
 SIGNALWOERTER = re.compile(
@@ -180,7 +215,7 @@ def antwort_lesen(text: str, blatt: str) -> list[dict]:
             "fundstelle": str(roh.get("fundstelle", "")).strip().upper(),
             "aktion": roh.get("aktion") if roh.get("aktion") in ("formel", "wert", "nur_erklaerung") else "nur_erklaerung",
             "ziel_zellen": [str(x).strip().upper().replace("$", "") for x in roh.get("ziel_zellen") or []],
-            "inhalt_en": [str(x).strip() for x in roh.get("inhalt_en") or []],
+            "inhalt_en": [formel_nach_englisch(str(x).strip()) for x in roh.get("inhalt_en") or []],
             "formel_de": str(roh.get("formel_de", "")).strip(),
             "erklaerung": str(roh.get("erklaerung", "")).strip(),
             "blatt": blatt,

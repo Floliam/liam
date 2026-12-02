@@ -98,5 +98,85 @@ class SchreibenUndRueckgaengig(unittest.TestCase):
         self.assertIsNone(q.rueckgaengig())
 
 
+class DeutscheFormeln(unittest.TestCase):
+    """Lokale Modelle schreiben oft deutsch – Excel braucht beim Eintragen Englisch."""
+
+    def test_uebersetzen(self):
+        from aufgaben import formel_nach_englisch as f
+        faelle = {
+            "=SUMME(D2:D4)": "=SUM(D2:D4)",
+            "=SVERWEIS(A2;F:G;2;FALSCH)": "=VLOOKUP(A2,F:G,2,FALSE)",
+            '=WENN(B2>1,5;"ja; klar";"nein")': '=IF(B2>1.5,"ja; klar","nein")',
+            "=RUNDEN(MITTELWERT(B2:B7);2)": "=ROUND(AVERAGE(B2:B7),2)",
+            '=zählenwenn(A:A;"x")': '=COUNTIF(A:A,"x")',
+            "=WAHR()": "=TRUE()",
+            "=SUM(A1,B1)": "=SUM(A1,B1)",  # schon englisch: unverändert
+            "Text, kein Wert": "Text, kein Wert",
+        }
+        for de, en in faelle.items():
+            self.assertEqual(f(de), en, de)
+
+    def test_deutsche_antwort_wird_eintragbar(self):
+        a = antwort_lesen(ki_antwort(aufgabe(inhalt_en=["=SUMME(D2:D4)"])), "T")[0]
+        self.assertEqual(a["inhalt_en"], ["=SUM(D2:D4)"])
+        self.assertIsNone(a["sperrgrund"])
+
+    def test_deutsche_gesperrte_funktion(self):
+        a = antwort_lesen(ki_antwort(aufgabe(inhalt_en=['=ZELLE("dateiname")'])), "T")[0]
+        self.assertIsNotNone(a["sperrgrund"])
+
+
+class Herunterladen(unittest.TestCase):
+    """Download-Logik mit nachgebildeten GitHub/Hugging-Face-Antworten (ohne Internet)."""
+
+    def test_dateiauswahl_und_config(self):
+        import io
+        import shutil
+        import tempfile
+        import zipfile
+        from unittest import mock
+        import ki_herunterladen as k
+
+        tmp = tempfile.mkdtemp()
+        try:
+            os.makedirs(os.path.join(tmp, "llama"))
+            os.makedirs(os.path.join(tmp, "modelle"))
+            shutil.copy(os.path.join(STICK, "config.json"), tmp)
+            puffer = io.BytesIO()
+            with zipfile.ZipFile(puffer, "w") as z:
+                z.writestr("build/bin/llama-server.exe", b"exe")
+
+            def json_holen(url):
+                if "github" in url:
+                    return {"tag_name": "vX", "assets": [
+                        {"name": "llama-vX-bin-win-cuda-x64.zip", "browser_download_url": "u1"},
+                        {"name": "llama-vX-bin-win-cpu-x64.zip", "browser_download_url": "u2"},
+                        {"name": "llama-vX-bin-ubuntu-x64.zip", "browser_download_url": "u3"}]}
+                return {"cardData": {"license": "apache-2.0"}, "siblings": [
+                    {"rfilename": "Modell-Q8_0.gguf"},
+                    {"rfilename": "Modell-Q4_K_M-00001-of-00002.gguf"},
+                    {"rfilename": "Modell-Q4_K_M.gguf"}]}
+
+            geladen = []
+
+            def laden(url, ziel):
+                geladen.append(url)
+                with open(ziel, "wb") as f:
+                    f.write(puffer.getvalue() if ziel.endswith(".zip") else b"gguf")
+
+            with mock.patch.multiple(k, STICK=tmp, CONFIG=os.path.join(tmp, "config.json"),
+                                     json_holen=json_holen, laden=laden), \
+                    mock.patch("builtins.input", return_value=""), mock.patch("builtins.print"):
+                k.main()
+            self.assertEqual(geladen[0], "u2")
+            self.assertTrue(geladen[1].endswith("/resolve/main/Modell-Q4_K_M.gguf"))
+            with open(os.path.join(tmp, "config.json"), encoding="utf-8") as f:
+                cfg = json.load(f)
+            self.assertEqual(cfg["lokal"]["llama_server_exe"], "llama/build/bin/llama-server.exe")
+            self.assertEqual(cfg["ki_backend"], "lokal")
+        finally:
+            shutil.rmtree(tmp)
+
+
 if __name__ == "__main__":
     unittest.main()

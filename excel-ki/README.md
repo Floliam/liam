@@ -38,20 +38,46 @@ Excel offen ──► alle 2 s Blatt lesen (nur lesen!)
 Zusätzlich gibt es unten ein **Fragefeld**, z. B. „Wie mache ich aus Spalte B eine Rangliste?“.
 Die Antwort bezieht sich auf das offene Blatt.
 
-## Zwei KI-Varianten (in `config.json` umschaltbar)
+## Die KI liegt komplett auf dem Stick
 
-| | `"ki_backend": "lokal"` | `"ki_backend": "claude"` |
+Auf dem Ziel-PC muss **nichts installiert** sein: kein Python, keine KI, kein Claude.
+Alles kommt vom Stick:
+
+| Teil | Was es ist | Größe |
 |---|---|---|
-| Läuft | komplett vom Stick (llama.cpp + Modelldatei) | über das Internet |
-| Daten | verlassen den PC nicht | Blattinhalt wird an Anthropic gesendet |
-| Internet | nicht nötig | nötig |
-| Qualität | gut bei Standardaufgaben, schwächer bei kniffligen | deutlich besser |
-| Tempo | 10–60 s je Analyse (CPU-abhängig) | wenige Sekunden |
-| Kosten | keine | pro Anfrage, API-Schlüssel nötig |
-| PC-Bedarf | ~8 GB freier RAM bei 7–8-Mrd.-Modell | keiner |
+| `python\` | portables Python (führt das Programm aus) | ~100 MB |
+| `llama\` | llama.cpp – Programm, das ein KI-Modell auf der CPU laufen lässt, ohne Grafikkarte | ~50 MB |
+| `modelle\modell.gguf` | das KI-Modell selbst (Qwen2.5, kann Deutsch, Excel-Formeln und JSON) | 2–5 GB |
+| `app\excel_wissen.md` | Excel-Regeln + Funktionsnamen Deutsch↔Englisch, gehen bei jeder Anfrage mit | klein |
 
-Empfehlung: Zum Ausprobieren zuerst **Claude**, weil die Einrichtung schneller geht. Für
-den Stick, der überall ohne Internet laufen soll, dann **lokal**.
+Das Modell hat sein Excel-Wissen aus dem Training: Funktionen, Formeln, Bezüge,
+typische Aufgaben. `excel_wissen.md` ergänzt die Regeln, und das Programm prüft jede
+Antwort. Schreibt das Modell eine Formel deutsch (`=SUMME(A1;A2)`), übersetzt das
+Programm sie vor dem Eintragen ins Englische (`=SUM(A1,A2)`). Excel zeigt sie danach
+wieder deutsch an.
+
+**Was der Ziel-PC braucht:** Windows 10/11 64-bit, Excel für Windows und genug freien
+Arbeitsspeicher. Mit dem großen Modell (7 Mrd. Parameter) sind das ~8 GB, mit dem kleinen
+(3 Mrd.) ~4 GB. Internet braucht er **nicht**. Bei Firmen- oder Schul-PCs kann die
+IT-Richtlinie das Starten von Programmen vom USB-Stick verbieten. Das lässt sich nur
+vor Ort klären.
+
+**Welches Modell?** `ki_herunterladen.bat` bietet zwei an:
+
+| | Qwen2.5-7B-Instruct (empfohlen) | Qwen2.5-3B-Instruct |
+|---|---|---|
+| Datei | ~4,7 GB | ~2 GB |
+| freier RAM | ~8 GB | ~4 GB |
+| Antwortzeit je Analyse | ~20–60 s | ~10–25 s |
+| Qualität | löst Standardaufgaben meist richtig | öfter Fehler bei mehrstufigen Aufgaben |
+| Lizenz | Apache 2.0 | Qwen Research (nicht-kommerziell) – laut Modellkarte prüfen |
+
+Die Zeiten sind Richtwerte für einen normalen Büro-PC. Beim **ersten** Start lädt das
+Modell zusätzlich 0,5–2 Minuten vom Stick in den Arbeitsspeicher. Danach geht es schneller.
+
+*Optional, für später:* Mit `"ki_backend": "claude"` geht die Analyse über das Internet an
+Claude. Das ist besser und schneller, braucht aber Internet und einen kostenpflichtigen
+API-Schlüssel. Auf dem PC installiert werden muss auch dafür nichts.
 
 ## Ordner auf dem Stick
 
@@ -61,38 +87,38 @@ excel-ki\
 ├── demo.bat           ← ohne Excel ausprobieren (mit beispiel.xlsx)
 ├── pruefen.bat        ← Einrichtung testen, Ausgabe im Konsolenfenster
 ├── installieren.bat   ← einmalig: Pakete ins portable Python
+├── ki_herunterladen.bat ← einmalig: llama.cpp + KI-Modell auf den Stick laden
 ├── config.json        ← Einstellungen
 ├── beispiel.xlsx      ← Testmappe mit 6 Aufgaben
 ├── app\               ← Programmcode + excel_wissen.md (Regeln & Funktionsnamen DE↔EN)
 ├── python\            ← portables Python  (selbst hinzufügen, Schritt 2)
-├── llama\             ← llama-server.exe  (selbst hinzufügen, Schritt 4)
-└── modelle\           ← modell.gguf       (selbst hinzufügen, Schritt 4)
+├── llama\             ← llama-server.exe  (kommt mit ki_herunterladen.bat)
+└── modelle\           ← modell.gguf       (kommt mit ki_herunterladen.bat)
 ```
 
-## Einrichtung am Computer (Windows)
+## Einrichtung (einmalig, an einem PC mit Internet)
 
 1. **Stick vorbereiten:** Formatiere den Stick als **exFAT** oder NTFS. Mit FAT32 geht
-   es nicht, weil Modelldateien über 4 GB groß sind. Ein USB-3-Stick verkürzt die Ladezeit
-   deutlich. Kopiere dann den Ordner `excel-ki` auf den Stick.
+   es nicht, weil die Modelldatei über 4 GB groß ist. Ein USB-3-Stick mit mindestens
+   8 GB lädt deutlich schneller. Kopiere dann den Ordner `excel-ki` auf den Stick.
 2. **Portables Python:** Lade [WinPython](https://winpython.github.io/) herunter (64-bit,
    die kleine „dot“-Variante reicht) und entpacke es. Den Ordner, in dem `python.exe`
    liegt, kopierst du nach `excel-ki\python\`. Danach muss es `excel-ki\python\python.exe`
    geben. WinPython bringt tkinter für das Fenster schon mit. Das „embeddable“ Python von
    python.org hat es nicht.
-3. Doppelklick auf **`installieren.bat`**. Das installiert `pywin32` (Excel-Zugriff),
-   `anthropic` (Claude) und `openpyxl` (Demo).
-4. **KI einrichten**, je nach Variante:
-   - **Lokal:** Lade das llama.cpp-Release `llama-…-bin-win-cpu-x64.zip` von
-     https://github.com/ggml-org/llama.cpp/releases und entpacke es nach `llama\`.
-     Lade außerdem ein Instruct-Modell im GGUF-Format, Quantisierung Q4_K_M.
-     7–8 Mrd. Parameter sind gut (~5 GB), 3–4 Mrd. sind schneller (~2,5 GB).
-     Speichere es als `modelle\modell.gguf`. Das Programm startet den KI-Server selbst.
-   - **Claude:** Lege in https://platform.claude.com einen API-Schlüssel an und speichere
-     ihn in `excel-ki\claude_api_key.txt`. Setze in `config.json` den Eintrag
-     `"ki_backend": "claude"`. Setze in der Console ein **Ausgabenlimit**. Wenn der Stick
-     verloren geht, widerrufe den Schlüssel sofort.
-5. Doppelklick auf **`demo.bat`**. Dann öffnet sich das Fenster mit `beispiel.xlsx`, ganz
-   ohne Excel. Das zeigt, ob Python und die KI funktionieren.
+3. Doppelklick auf **`installieren.bat`**. Das installiert `pywin32` (Excel-Zugriff) und
+   `openpyxl` (Demo).
+4. Doppelklick auf **`ki_herunterladen.bat`**. Das holt die aktuelle llama.cpp-Version für
+   Windows von GitHub und das Modell von Hugging Face. Du wählst 1 (groß) oder 2 (klein).
+   Das dauert je nach Internet 5–30 Minuten. Klappt der Download nicht, weil ein
+   Schul- oder Firmennetz ihn blockiert: Lade die Dateien von Hand wie in
+   `llama\LIESMICH.txt` und `modelle\LIESMICH.txt` beschrieben.
+
+## Benutzen (an jedem Windows-PC mit Excel, ohne Internet)
+
+5. Beim ersten Mal **`demo.bat`** starten. Dann öffnet sich das Fenster mit
+   `beispiel.xlsx`, ganz ohne Excel. Klick auf „Ja, ansehen“. Das zeigt, ob die KI
+   auf diesem PC läuft.
 6. Öffne Excel mit `beispiel.xlsx`, dann Doppelklick auf **`pruefen.bat`**. In der Konsole
    siehst du, was gelesen und was erkannt wurde und was die KI vorschlägt.
 7. Ab jetzt reicht **`start.bat`**. Es kann vor oder nach Excel gestartet werden. Ein
@@ -181,14 +207,16 @@ Weg einfacher.
 app/main.py          Fenster, Ablauf, Erlaubnis-Dialoge, Rückgängig
 app/excel_quelle.py  ExcelLive (COM: lesen/schreiben) und DemoQuelle (.xlsx, ohne Excel)
 app/aufgaben.py      Aufgaben erkennen, Prompt bauen, KI-Antwort prüfen
-app/ki.py            LokaleKI (llama-server) und ClaudeKI (Anthropic SDK)
+app/ki.py            LokaleKI (llama-server) und ClaudeKI (Anthropic SDK, optional)
+app/ki_herunterladen.py  lädt llama.cpp + GGUF-Modell (Dateinamen live über GitHub/HF-API)
 app/excel_wissen.md  System-Prompt: Regeln + Funktionsnamen Deutsch ↔ Englisch
 ```
 
 Tests (ohne Excel, ohne KI): `python -m unittest discover -s tests`.
 Neue Testmappe erzeugen: `python tests/beispiel_erzeugen.py`.
 
-Bei `"ki_backend": "claude"` ist die serverseitige Ausweichlösung (`fallbacks: "default"`)
+Für die Online-Variante zuerst `python -m pip install anthropic` ausführen. Bei
+`"ki_backend": "claude"` ist die serverseitige Ausweichlösung (`fallbacks: "default"`)
 eingeschaltet. Lehnt ein Sicherheitsfilter eine Anfrage ab, beantwortet ein anderes Modell
 sie automatisch. Willst du das nicht, entferne in `app/ki.py` die Zeilen `betas` und
 `fallbacks`.
