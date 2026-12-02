@@ -1,0 +1,8 @@
+Hier die lokale KI als GGUF-Datei ablegen und in "modell.gguf" umbenennen
+(oder den Namen in config.json -> lokal -> modell_datei anpassen).
+
+Empfehlung (Instruct-Modelle, Quantisierung Q4_K_M):
+  - ca. 7-8 Mrd. Parameter (~4,5-5 GB): gute Qualitaet, braucht ~8 GB freien RAM
+  - ca. 3-4 Mrd. Parameter (~2-2,5 GB): schneller, fuer schwache PCs
+
+WICHTIG: USB-Stick mit exFAT oder NTFS formatieren. FAT32 erlaubt keine Dateien ueber 4 GB.

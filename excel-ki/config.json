@@ -1,0 +1,21 @@
+{
+  "ki_backend": "lokal",
+  "lokal": {
+    "server_url": "http://127.0.0.1:8080",
+    "server_automatisch_starten": true,
+    "llama_server_exe": "llama/llama-server.exe",
+    "modell_datei": "modelle/modell.gguf",
+    "kontext_tokens": 8192,
+    "cpu_threads": 0
+  },
+  "claude": {
+    "modell": "claude-opus-5-5",
+    "effort": "low",
+    "api_key_datei": "claude_api_key.txt"
+  },
+  "nur_erklaeren": false,
+  "automatisch_nachfragen": true,
+  "abfrage_intervall_sek": 2,
+  "max_zellen": 400,
+  "fenster_immer_oben": true
+}

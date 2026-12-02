@@ -1,0 +1,7 @@
+# Grosse bzw. private Dateien bleiben lokal auf dem Stick
+modelle/*.gguf
+llama/*
+!llama/LIESMICH.txt
+python/
+claude_api_key.txt
+__pycache__/

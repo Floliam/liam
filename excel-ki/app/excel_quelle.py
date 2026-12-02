@@ -1,0 +1,223 @@
+"""Zugriff auf Excel: lesen, was im Blatt steht, und (nach Erlaubnis) Zellen beschreiben.
+
+Zwei Quellen mit derselben Schnittstelle:
+  ExcelLive  – das laufende Microsoft Excel über COM (nur Windows, braucht pywin32)
+  DemoQuelle – eine .xlsx-Datei oder ein eingebautes Beispiel, zum Testen ohne Excel
+
+Wichtig zu COM: Alle Aufrufe passieren im Hauptthread des Fensters. Ist Excel gerade
+"beschäftigt" (z. B. der Benutzer tippt in einer Zelle), lehnt Excel Aufrufe ab –
+dann wird diese Runde einfach übersprungen.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+
+ADRESSE = re.compile(r"^\$?([A-Z]{1,3})\$?([0-9]{1,7})$")
+
+
+def spalten_buchstabe(nr: int) -> str:
+    s = ""
+    while nr > 0:
+        nr, rest = divmod(nr - 1, 26)
+        s = chr(65 + rest) + s
+    return s
+
+
+def spalten_nummer(buchstaben: str) -> int:
+    n = 0
+    for ch in buchstaben:
+        n = n * 26 + (ord(ch) - 64)
+    return n
+
+
+class Schnappschuss(dict):
+    """Was gerade in Excel sichtbar ist.
+
+    Felder: mappe, blatt, auswahl, zellen {Adresse: {"wert":…, "formel":…}},
+    notizen {Adresse: Text}, abgeschnitten (bool)
+    """
+
+    def fingerabdruck(self) -> str:
+        roh = json.dumps(
+            [self.get("mappe"), self.get("blatt"), self.get("zellen"), self.get("notizen")],
+            sort_keys=True, default=str, ensure_ascii=False,
+        )
+        return hashlib.sha1(roh.encode("utf-8")).hexdigest()
+
+
+def _als_2d(werte):
+    """COM liefert bei einer Zelle einen Einzelwert, sonst ein Tupel aus Tupeln."""
+    if isinstance(werte, tuple):
+        return [list(z) if isinstance(z, tuple) else [z] for z in werte]
+    return [[werte]]
+
+
+class ExcelLive:
+    name = "Excel"
+
+    def __init__(self, max_zellen: int = 400):
+        import win32com.client  # noqa: F401  (Fehler hier = pywin32 fehlt)
+        self.max_zellen = max_zellen
+        self.app = None
+        self._rueckgaengig: list[tuple] = []
+
+    def verbinden(self) -> bool:
+        import win32com.client
+        try:
+            self.app = win32com.client.GetActiveObject("Excel.Application")
+            return True
+        except Exception:
+            self.app = None
+            return False
+
+    def lesen(self) -> Schnappschuss | None:
+        """None = kein Excel offen bzw. gerade keine Mappe aktiv."""
+        if self.app is None and not self.verbinden():
+            return None
+        try:
+            mappe = self.app.ActiveWorkbook
+            if mappe is None:
+                return None
+            blatt = self.app.ActiveSheet
+            bereich = blatt.UsedRange
+            start_z, start_s = bereich.Row, bereich.Column
+            formeln = _als_2d(bereich.Formula)
+            werte = _als_2d(bereich.Value2)
+            auswahl = self.app.Selection.Address(False, False)
+        except Exception as e:
+            # -2147418111 = "Aufruf wurde vom Aufgerufenen abgelehnt" (Excel beschäftigt)
+            if getattr(e, "hresult", None) == -2147418111 or "abgelehnt" in str(e) or "rejected" in str(e):
+                return None
+            self.app = None  # Excel wurde vermutlich geschlossen
+            return None
+
+        zellen, abgeschnitten = {}, False
+        for i, zeile in enumerate(formeln):
+            for j, f in enumerate(zeile):
+                if f in (None, ""):
+                    continue
+                if len(zellen) >= self.max_zellen:
+                    abgeschnitten = True
+                    break
+                adr = f"{spalten_buchstabe(start_s + j)}{start_z + i}"
+                w = werte[i][j]
+                eintrag = {"wert": w}
+                if isinstance(f, str) and f.startswith("="):
+                    eintrag["formel"] = f
+                zellen[adr] = eintrag
+
+        notizen = {}
+        try:
+            for k in blatt.Comments:  # klassische Notizen
+                notizen[k.Parent.Address(False, False)] = k.Text()
+        except Exception:
+            pass
+        try:
+            for k in blatt.CommentsThreaded:  # neue Kommentare (Excel 365)
+                notizen[k.Parent.Address(False, False)] = k.Text()
+        except Exception:
+            pass
+
+        return Schnappschuss(
+            mappe=mappe.Name, blatt=blatt.Name, auswahl=auswahl,
+            zellen=zellen, notizen=notizen, abgeschnitten=abgeschnitten,
+        )
+
+    def _zelle(self, blatt: str, adresse: str):
+        # Immer das Blatt der Analyse verwenden, nicht das gerade aktive.
+        return self.app.ActiveWorkbook.Worksheets(blatt).Range(adresse)
+
+    def zellinhalt(self, blatt: str, adresse: str) -> str:
+        f = self._zelle(blatt, adresse).Formula
+        return "" if f is None else str(f)
+
+    def schreiben(self, blatt: str, adresse: str, inhalt: str) -> None:
+        zelle = self._zelle(blatt, adresse)
+        self._rueckgaengig.append((blatt, adresse, zelle.Formula))
+        try:
+            zelle.Formula2 = inhalt  # Excel 365: dynamische Arrays ohne @
+        except Exception:
+            zelle.Formula = inhalt  # ältere Versionen
+
+    def rueckgaengig(self) -> str | None:
+        if not self._rueckgaengig:
+            return None
+        blatt, adresse, alt = self._rueckgaengig.pop()
+        self._zelle(blatt, adresse).Formula = alt
+        return f"{blatt}!{adresse}"
+
+
+class DemoQuelle:
+    """Testquelle ohne Excel. Schreibt nur in den Arbeitsspeicher."""
+
+    name = "Demo"
+
+    BEISPIEL = {
+        "A1": "Artikel", "B1": "Menge", "C1": "Preis", "D1": "Gesamt",
+        "A2": "Stift", "B2": 10, "C2": 1.5,
+        "A3": "Heft", "B3": 4, "C3": 2.2,
+        "A4": "Lineal", "B4": 2, "C4": 3.9,
+        "A6": "Aufgabe 1: Berechne in D2:D4 jeweils Menge mal Preis.",
+        "A7": "Aufgabe 2: Wie hoch ist die Summe aller Gesamtpreise? (Ergebnis in D8)",
+        "A8": "Summe",
+    }
+
+    def __init__(self, datei: str | None = None, max_zellen: int = 400):
+        self.max_zellen = max_zellen
+        self.mappe = "Beispiel (eingebaut)"
+        self.blatt = "Tabelle1"
+        self.daten: dict[str, object] = dict(self.BEISPIEL)
+        self.notizen: dict[str, str] = {}
+        self._rueckgaengig: list[tuple] = []
+        if datei:
+            self._laden(datei)
+
+    def _laden(self, datei: str) -> None:
+        import os
+        import openpyxl
+        wb = openpyxl.load_workbook(datei)  # Formeln bleiben Formeln
+        ws = wb.active
+        self.mappe, self.blatt, self.daten = os.path.basename(datei), ws.title, {}
+        for zeile in ws.iter_rows():
+            for z in zeile:
+                if z.value not in (None, ""):
+                    self.daten[z.coordinate] = z.value
+                if z.comment is not None:
+                    self.notizen[z.coordinate] = z.comment.text
+
+    def verbinden(self) -> bool:
+        return True
+
+    def lesen(self) -> Schnappschuss:
+        zellen = {}
+        for adr, inhalt in list(self.daten.items())[: self.max_zellen]:
+            if isinstance(inhalt, str) and inhalt.startswith("="):
+                zellen[adr] = {"wert": None, "formel": inhalt}
+            else:
+                zellen[adr] = {"wert": inhalt}
+        return Schnappschuss(
+            mappe=self.mappe, blatt=self.blatt, auswahl="A1", zellen=zellen,
+            notizen=dict(self.notizen),
+            abgeschnitten=len(self.daten) > self.max_zellen,
+        )
+
+    def zellinhalt(self, blatt: str, adresse: str) -> str:
+        v = self.daten.get(adresse)
+        return "" if v is None else str(v)
+
+    def schreiben(self, blatt: str, adresse: str, inhalt: str) -> None:
+        self._rueckgaengig.append((blatt, adresse, self.daten.get(adresse)))
+        self.daten[adresse] = inhalt
+
+    def rueckgaengig(self) -> str | None:
+        if not self._rueckgaengig:
+            return None
+        blatt, adresse, alt = self._rueckgaengig.pop()
+        if alt is None:
+            self.daten.pop(adresse, None)
+        else:
+            self.daten[adresse] = alt
+        return f"{blatt}!{adresse}"

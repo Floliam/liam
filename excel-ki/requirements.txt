@@ -1,0 +1,6 @@
+# Zugriff auf das laufende Excel (nur Windows)
+pywin32; sys_platform == "win32"
+# Online-KI (optional, nur fuer "ki_backend": "claude")
+anthropic
+# Demo-Modus mit .xlsx-Dateien ohne Excel (optional)
+openpyxl
