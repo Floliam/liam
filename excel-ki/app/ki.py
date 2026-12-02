@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -35,6 +36,7 @@ class LokaleKI:
         self.cfg = cfg
         self.url = cfg["server_url"].rstrip("/")
         self.prozess = None
+        self._start_sperre = threading.Lock()  # nie zwei Server gleichzeitig starten
 
     # --- Server ---------------------------------------------------------------
     def bereit(self) -> bool:
@@ -44,7 +46,22 @@ class LokaleKI:
         except Exception:
             return False
 
+    def vorwaermen(self) -> None:
+        """Im Hintergrund schon beim Programmstart laden – spart Wartezeit beim ersten Klick."""
+        threading.Thread(target=lambda: self._still(self.starten), daemon=True).start()
+
+    @staticmethod
+    def _still(f):
+        try:
+            f()
+        except Exception:
+            pass  # Fehler wird beim ersten echten Aufruf angezeigt
+
     def starten(self, warte_sek: int = 180) -> None:
+        with self._start_sperre:
+            self._starten(warte_sek)
+
+    def _starten(self, warte_sek: int) -> None:
         if self.bereit():
             return
         if not self.cfg.get("server_automatisch_starten", True):
@@ -121,6 +138,9 @@ class ClaudeKI:
         self.client = anthropic.Anthropic(api_key=schluessel) if schluessel else anthropic.Anthropic()
 
     def beenden(self) -> None:
+        pass
+
+    def vorwaermen(self) -> None:
         pass
 
     def _anfrage(self, text: str, schema: dict | None) -> str:

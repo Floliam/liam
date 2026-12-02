@@ -166,7 +166,8 @@ class Herunterladen(unittest.TestCase):
 
             with mock.patch.multiple(k, STICK=tmp, CONFIG=os.path.join(tmp, "config.json"),
                                      json_holen=json_holen, laden=laden), \
-                    mock.patch("builtins.input", return_value=""), mock.patch("builtins.print"):
+                    mock.patch("builtins.input", return_value=""), mock.patch("builtins.print"), \
+                    mock.patch("sys.argv", ["ki_herunterladen.py"]):
                 k.main()
             self.assertEqual(geladen[0], "u2")
             self.assertTrue(geladen[1].endswith("/resolve/main/Modell-Q4_K_M.gguf"))

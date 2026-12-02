@@ -5,3 +5,5 @@ llama/*
 python/
 claude_api_key.txt
 __pycache__/
+modelle/*.teil
+python-entpacken/

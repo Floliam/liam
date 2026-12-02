@@ -1,4 +1,4 @@
-Normalerweise erledigt das ki_herunterladen.bat automatisch.
+Normalerweise erledigt das EINRICHTEN.bat automatisch.
 
 Von Hand (falls der Download blockiert ist):
   1. Auf https://huggingface.co eines dieser Repos oeffnen, Reiter "Files":

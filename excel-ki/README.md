@@ -7,9 +7,16 @@ Lösung ein.
 
 ![Fenster im Demo-Modus](doku/fenster_vorschau.png)
 
-*Links: Aufgaben erkannt, Rückfrage. Rechts: Lösung mit Erklärung, „In Excel eintragen“ ist aktiv.*
+*Links: Aufgaben erkannt, Rückfrage. Mitte: Lösung mit Erklärung. Rechts: Erlaubnis vor dem Eintragen.*
 
-Schritt für Schritt am PC: **[CHECKLISTE_PC.md](CHECKLISTE_PC.md)** (mit Fehlerhilfe).
+## In Kürze
+
+1. Stick als **exFAT** formatieren und den Ordner `excel-ki` draufkopieren.
+2. Einmal an einem PC mit Internet **`EINRICHTEN.bat`** doppelklicken. Das lädt alles
+   Nötige auf den Stick, etwa 5 GB, und dauert 10–40 Minuten.
+3. An jedem Windows-PC mit Excel: **`start.bat`** doppelklicken. Fertig.
+
+Schritt für Schritt mit Fehlerhilfe: **[CHECKLISTE_PC.md](CHECKLISTE_PC.md)**.
 
 ## Ablauf
 
@@ -47,7 +54,7 @@ Alles kommt vom Stick:
 
 | Teil | Was es ist | Größe |
 |---|---|---|
-| `python\` | portables Python (führt das Programm aus) | ~100 MB |
+| `python\` | portables Python (offizielles Python 3.13 als ZIP, ohne Installation) | ~60 MB |
 | `llama\` | llama.cpp – Programm, das ein KI-Modell auf der CPU laufen lässt, ohne Grafikkarte | ~50 MB |
 | `modelle\modell.gguf` | das KI-Modell selbst (Qwen2.5, kann Deutsch, Excel-Formeln und JSON) | 2–5 GB |
 | `app\excel_wissen.md` | Excel-Regeln + Funktionsnamen Deutsch↔Englisch, gehen bei jeder Anfrage mit | klein |
@@ -64,7 +71,8 @@ Arbeitsspeicher. Mit dem großen Modell (7 Mrd. Parameter) sind das ~8 GB, mit d
 IT-Richtlinie das Starten von Programmen vom USB-Stick verbieten. Das lässt sich nur
 vor Ort klären.
 
-**Welches Modell?** `ki_herunterladen.bat` bietet zwei an:
+**Welches Modell?** `EINRICHTEN.bat` lädt das große. Das kleine lässt sich mit
+`python\python.exe app\ki_herunterladen.py --modell 2` holen (vorher `modelle\modell.gguf` löschen).
 
 | | Qwen2.5-7B-Instruct (empfohlen) | Qwen2.5-3B-Instruct |
 |---|---|---|
@@ -85,17 +93,16 @@ API-Schlüssel. Auf dem PC installiert werden muss auch dafür nichts.
 
 ```
 excel-ki\
-├── start.bat          ← das Programm starten (wartet still auf Excel)
+├── EINRICHTEN.bat     ← einmalig (mit Internet): lädt Python, Pakete, llama.cpp, Modell
+├── start.bat          ← das Programm starten (öffnet das Excel-KI-Fenster)
 ├── demo.bat           ← ohne Excel ausprobieren (mit beispiel.xlsx)
 ├── pruefen.bat        ← Einrichtung testen, Ausgabe im Konsolenfenster
-├── installieren.bat   ← einmalig: Pakete ins portable Python
-├── ki_herunterladen.bat ← einmalig: llama.cpp + KI-Modell auf den Stick laden
 ├── config.json        ← Einstellungen
 ├── beispiel.xlsx      ← Testmappe mit 6 Aufgaben
 ├── app\               ← Programmcode + excel_wissen.md (Regeln & Funktionsnamen DE↔EN)
-├── python\            ← portables Python  (selbst hinzufügen, Schritt 2)
-├── llama\             ← llama-server.exe  (kommt mit ki_herunterladen.bat)
-└── modelle\           ← modell.gguf       (kommt mit ki_herunterladen.bat)
+├── python\            ← portables Python  (kommt mit EINRICHTEN.bat)
+├── llama\             ← llama-server.exe  (kommt mit EINRICHTEN.bat)
+└── modelle\           ← modell.gguf       (kommt mit EINRICHTEN.bat)
 ```
 
 ## Einrichtung (einmalig, an einem PC mit Internet)
@@ -103,28 +110,36 @@ excel-ki\
 1. **Stick vorbereiten:** Formatiere den Stick als **exFAT** oder NTFS. Mit FAT32 geht
    es nicht, weil die Modelldatei über 4 GB groß ist. Ein USB-3-Stick mit mindestens
    8 GB lädt deutlich schneller. Kopiere dann den Ordner `excel-ki` auf den Stick.
-2. **Portables Python:** Lade [WinPython](https://winpython.github.io/) herunter (64-bit,
-   die kleine „dot“-Variante reicht) und entpacke es. Den Ordner, in dem `python.exe`
-   liegt, kopierst du nach `excel-ki\python\`. Danach muss es `excel-ki\python\python.exe`
-   geben. WinPython bringt tkinter für das Fenster schon mit. Das „embeddable“ Python von
-   python.org hat es nicht.
-3. Doppelklick auf **`installieren.bat`**. Das installiert `pywin32` (Excel-Zugriff) und
-   `openpyxl` (Demo).
-4. Doppelklick auf **`ki_herunterladen.bat`**. Das holt die aktuelle llama.cpp-Version für
-   Windows von GitHub und das Modell von Hugging Face. Du wählst 1 (groß) oder 2 (klein).
-   Das dauert je nach Internet 5–30 Minuten. Klappt der Download nicht, weil ein
-   Schul- oder Firmennetz ihn blockiert: Lade die Dateien von Hand wie in
-   `llama\LIESMICH.txt` und `modelle\LIESMICH.txt` beschrieben.
+2. Doppelklick auf **`EINRICHTEN.bat`**. Das erledigt der Reihe nach:
+   1. Es prüft den Stick (Dateisystem, freier Platz).
+   2. Es lädt das offizielle Python 3.13 als ZIP von nuget.org, ohne Installation und ohne
+      Registry-Einträge.
+   3. Es installiert die Pakete `pywin32` (Excel-Zugriff) und `openpyxl` (Demo).
+   4. Es lädt die aktuelle llama.cpp-Version für Windows von GitHub und das Modell
+      Qwen2.5-7B von Hugging Face.
+
+   Bricht etwas ab, z. B. das Internet: Starte `EINRICHTEN.bat` einfach noch einmal.
+   Fertiges wird übersprungen, und der Modell-Download macht dort weiter, wo er
+   aufgehört hat. Sperrt ein Schul- oder Firmennetz die Downloads, nimm einen anderen
+   Internetzugang oder lade die Dateien von Hand (`llama\LIESMICH.txt`,
+   `modelle\LIESMICH.txt`).
 
 ## Benutzen (an jedem Windows-PC mit Excel, ohne Internet)
 
-5. Beim ersten Mal **`demo.bat`** starten. Dann öffnet sich das Fenster mit
-   `beispiel.xlsx`, ganz ohne Excel. Klick auf „Ja, ansehen“. Das zeigt, ob die KI
-   auf diesem PC läuft.
-6. Öffne Excel mit `beispiel.xlsx`, dann Doppelklick auf **`pruefen.bat`**. In der Konsole
+3. Beim ersten Mal **`demo.bat`** starten. Es öffnet das Excel-KI-Fenster mit
+   `beispiel.xlsx`, ganz ohne Excel. Klick auf „Ja, ansehen“. Das zeigt, ob die KI auf
+   diesem PC läuft. Beim ersten Mal dauert es 1–3 Minuten, bis das Modell vom Stick
+   geladen ist.
+4. Öffne Excel mit `beispiel.xlsx`, dann Doppelklick auf **`pruefen.bat`**. In der Konsole
    siehst du, was gelesen und was erkannt wurde und was die KI vorschlägt.
-7. Ab jetzt reicht **`start.bat`**. Es kann vor oder nach Excel gestartet werden. Ein
-   zweiter Start wird ignoriert.
+5. Ab jetzt reicht **`start.bat`**. Es kann vor oder nach Excel gestartet werden.
+
+**Das Fenster:** Es öffnet sich als eigenes, schlichtes Microsoft-Edge-Fenster. Edge ist
+auf jedem Windows-PC vorhanden, Internet braucht es dafür nicht. Das Programm läuft im
+Hintergrund weiter, auch wenn du das Fenster schließt. Ein erneuter Klick auf
+`start.bat` öffnet das Fenster wieder. **„Beenden“** oben rechts beendet das Programm
+ganz und gibt den Arbeitsspeicher der KI wieder frei. Erkennt das Programm Aufgaben,
+piept es kurz, und der Fenstertitel zeigt „● Aufgaben erkannt“.
 
 ## Einstellungen (`config.json`)
 
@@ -169,6 +184,8 @@ excel-ki\
   Bilder und Formatierungen sieht die KI nicht.
 - Lokale Modelle verwechseln öfter Funktionsnamen oder Zellbereiche. Lies deshalb
   die Vorschau.
+- Das Fenster bleibt nicht automatisch über Excel im Vordergrund. Ordne es am besten
+  neben Excel an (Windows-Taste + Pfeil links/rechts).
 
 ## Ausbaustufen (Ideen zum Weiterbauen)
 
@@ -206,7 +223,10 @@ Weg einfacher.
 ## Für Entwickler
 
 ```
-app/main.py          Fenster, Ablauf, Erlaubnis-Dialoge, Rückgängig
+app/main.py          Start, Einzelinstanz, Konsolen-Prüfung (--pruefen), Demo (--demo)
+app/web.py           lokaler Webserver (nur 127.0.0.1, Token-Schutz), Excel-Thread, KI-Thread
+app/oberflaeche.html das Fenster (HTML/JS, Texte nur per textContent)
+app/einrichten.ps1   von EINRICHTEN.bat: Python (NuGet), pip-Pakete, dann ki_herunterladen.py
 app/excel_quelle.py  ExcelLive (COM: lesen/schreiben) und DemoQuelle (.xlsx, ohne Excel)
 app/aufgaben.py      Aufgaben erkennen, Prompt bauen, KI-Antwort prüfen
 app/ki.py            LokaleKI (llama-server) und ClaudeKI (Anthropic SDK, optional)
@@ -214,7 +234,7 @@ app/ki_herunterladen.py  lädt llama.cpp + GGUF-Modell (Dateinamen live über Gi
 app/excel_wissen.md  System-Prompt: Regeln + Funktionsnamen Deutsch ↔ Englisch
 ```
 
-Tests (ohne Excel, ohne KI): `python -m unittest discover -s tests`.
+Tests (ohne Excel, ohne KI, auch unter Linux/Mac): `python -m unittest discover -s tests`.
 Neue Testmappe erzeugen: `python tests/beispiel_erzeugen.py`.
 
 Für die Online-Variante zuerst `python -m pip install anthropic` ausführen. Bei

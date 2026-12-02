@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Excel-KI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --gruen: #1d6f42; --gelb: #fff4cc; --rand: #d0d4d9; --grau: #5f6670; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 "Segoe UI", system-ui, sans-serif; color: #1f2328; background: #f6f7f9;
+         display: flex; flex-direction: column; height: 100vh; }
+  header { background: var(--gruen); color: #fff; padding: 8px 12px; }
+  header b { font-size: 15px; }
+  #status { font-size: 12px; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  main { flex: 1; overflow: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
+  .karte { background: #fff; border: 1px solid var(--rand); border-radius: 6px; padding: 10px; }
+  #nachfrage { background: var(--gelb); border-color: #e6d58a; }
+  #nachfrage ul { margin: 6px 0; padding-left: 18px; }
+  h2 { font-size: 13px; margin: 0 0 6px; color: var(--grau); text-transform: uppercase; letter-spacing: .03em; }
+  #liste { list-style: none; margin: 0; padding: 0; }
+  #liste li { padding: 6px 8px; border-radius: 4px; cursor: pointer; display: flex; gap: 6px; }
+  #liste li:hover { background: #eef1f4; }
+  #liste li.aktiv { background: #dcefe3; }
+  .marke { font-size: 11px; padding: 1px 6px; border-radius: 9px; white-space: nowrap; align-self: flex-start; }
+  .marke.ja { background: #dcefe3; color: var(--gruen); } .marke.nein { background: #eceef1; color: var(--grau); }
+  #detail .feld { margin-bottom: 8px; } #detail .titel { font-weight: 600; color: var(--grau); font-size: 12px; }
+  code, .formel { font-family: Consolas, monospace; background: #f0f2f4; padding: 2px 5px; border-radius: 3px; }
+  .erklaerung, #antwort { white-space: pre-wrap; }
+  button { font: inherit; padding: 6px 12px; border-radius: 5px; border: 1px solid var(--rand); background: #fff; cursor: pointer; }
+  button:hover:not(:disabled) { background: #eef1f4; }
+  button.haupt { background: var(--gruen); color: #fff; border-color: var(--gruen); }
+  button.haupt:hover:not(:disabled) { background: #185c37; }
+  button:disabled { opacity: .45; cursor: default; }
+  .reihe { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .rechts { margin-left: auto; }
+  footer { border-top: 1px solid var(--rand); padding: 8px 12px; background: #fff; display: flex; gap: 6px; }
+  footer input { flex: 1; font: inherit; padding: 6px 8px; border: 1px solid var(--rand); border-radius: 5px; }
+  #hinweis { font-size: 13px; padding: 6px 10px; border-radius: 5px; }
+  #hinweis.fehler { background: #fde7e9; color: #8a1c25; } #hinweis.info { background: #e7f1fb; color: #1a4a7a; }
+  .denkt::after { content: " ⏳"; }
+  #dialog { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; align-items: center; justify-content: center; padding: 16px; }
+  #dialog .karte { max-width: 480px; width: 100%; max-height: 90vh; overflow: auto; }
+  #dialog table { border-collapse: collapse; width: 100%; margin: 6px 0; font-size: 13px; }
+  #dialog td { border-bottom: 1px solid #eee; padding: 3px 4px; vertical-align: top; }
+  .warnung { background: #fde7e9; color: #8a1c25; padding: 6px 8px; border-radius: 4px; margin: 6px 0; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="reihe"><b>Excel-KI</b><span id="ki" style="font-size:12px;opacity:.85"></span>
+    <button class="rechts" id="beenden" style="padding:2px 8px;font-size:12px">Beenden</button></div>
+  <div id="status">Verbinde …</div>
+</header>
+
+<main>
+  <div id="hinweis" hidden></div>
+
+  <section id="nachfrage" class="karte" hidden>
+    <div id="nachfrage-text"></div>
+    <ul id="nachfrage-liste"></ul>
+    <div class="reihe"><span>Soll ich sie mir ansehen?</span>
+      <span class="rechts"></span>
+      <button class="haupt" id="ja">Ja, ansehen</button><button id="nein">Nein</button></div>
+  </section>
+
+  <section class="karte">
+    <div class="reihe"><h2 style="margin:0">Erkannte Aufgaben</h2>
+      <button class="rechts" id="pruefen">Blatt jetzt prüfen</button></div>
+    <ul id="liste"></ul>
+    <div id="leer" style="color:var(--grau)">Noch keine – sobald im Blatt eine Aufgabe steht, frage ich nach.</div>
+  </section>
+
+  <section id="detail" class="karte" hidden>
+    <div class="feld"><div class="titel">AUFGABE <span id="d-fund"></span></div><div id="d-frage"></div></div>
+    <div class="feld" id="d-loesung-box"><div class="titel">LÖSUNG</div><span class="formel" id="d-loesung"></span></div>
+    <div class="feld" id="d-ziel-box"><div class="titel">ZIELZELLE(N)</div><span id="d-ziel"></span></div>
+    <div class="feld"><div class="titel">SO GEHT'S</div><div class="erklaerung" id="d-erkl"></div></div>
+    <div class="feld" id="d-sperre" style="color:var(--grau)"></div>
+    <div class="reihe">
+      <button class="haupt" id="eintragen">In Excel eintragen</button>
+      <button id="zurueck">Rückgängig</button>
+    </div>
+  </section>
+
+  <section id="antwort-box" class="karte" hidden>
+    <h2>Antwort</h2><div id="antwort"></div>
+  </section>
+</main>
+
+<footer>
+  <input id="frage" placeholder="Eigene Frage zum Blatt, z. B. „Wie runde ich auf 2 Stellen?“" maxlength="1000">
+  <button id="fragen">Fragen</button>
+</footer>
+
+<div id="dialog">
+  <div class="karte">
+    <b>Erlaubnis zum Eintragen</b>
+    <div id="dlg-blatt" style="color:var(--grau);font-size:13px"></div>
+    <table id="dlg-tabelle"></table>
+    <div id="dlg-warnung" class="warnung" hidden></div>
+    <div style="font-size:12px;color:var(--grau);margin:6px 0">
+      Strg+Z in Excel funktioniert danach nicht für diese Änderung – dafür gibt es hier „Rückgängig“.</div>
+    <div class="reihe"><span class="rechts"></span>
+      <button class="haupt" id="dlg-ja">Ja, eintragen</button><button id="dlg-nein">Abbrechen</button></div>
+  </div>
+</div>
+
+<script>
+const TOKEN = "{{TOKEN}}";
+const $ = (id) => document.getElementById(id);
+let zustand = null, version = -1, gewaehlt = 0;
+
+// Alle Texte nur per textContent einsetzen: Zellinhalte und KI-Antworten sind fremde Daten.
+function text(el, t) { el.textContent = t ?? ""; }
+
+async function aktion(name, daten = {}) {
+  const r = await fetch("/api/" + name, { method: "POST",
+    headers: { "Content-Type": "application/json", "X-Token": TOKEN }, body: JSON.stringify(daten) });
+  const j = await r.json();
+  if (!j.ok) zeigeHinweis(j.fehler || "Unbekannter Fehler", true);
+  return j;
+}
+
+function zeigeHinweis(t, fehler) {
+  const h = $("hinweis"); text(h, t); h.className = fehler ? "fehler" : "info"; h.hidden = !t;
+}
+
+function zeichnen(z) {
+  text($("ki"), "· KI: " + z.ki + (z.nur_erklaeren ? " · nur erklären" : ""));
+  text($("status"), z.status); $("status").className = z.beschaeftigt ? "denkt" : "";
+  if (z.beschaeftigt) zeigeHinweis("KI denkt nach … (lokal 10–60 s, beim ersten Mal länger)", false);
+  else if (z.fehler) zeigeHinweis(z.fehler, true);
+  else zeigeHinweis(z.meldung, false);
+
+  const n = z.nachfrage;
+  $("nachfrage").hidden = !n;
+  document.title = n ? "● Aufgaben erkannt – Excel-KI" : "Excel-KI";
+  if (n) {
+    text($("nachfrage-text"), `Ich habe ${n.anzahl} mögliche Aufgabe(n) erkannt:`);
+    const ul = $("nachfrage-liste"); ul.replaceChildren();
+    for (const [adr, t] of n.liste) { const li = document.createElement("li"); text(li, `${adr}: ${t}`); ul.append(li); }
+    if (n.anzahl > n.liste.length) { const li = document.createElement("li"); text(li, `… und ${n.anzahl - n.liste.length} weitere`); ul.append(li); }
+  }
+
+  const liste = $("liste"); liste.replaceChildren();
+  $("leer").hidden = z.aufgaben.length > 0;
+  if (gewaehlt >= z.aufgaben.length) gewaehlt = 0;
+  z.aufgaben.forEach((a, i) => {
+    const li = document.createElement("li");
+    if (i === gewaehlt) li.className = "aktiv";
+    const marke = document.createElement("span");
+    marke.className = "marke " + (a.darf ? "ja" : "nein"); text(marke, a.darf ? "eintragbar" : "erklären");
+    const t = document.createElement("span");
+    text(t, `${a.fundstelle} → ${a.ziel_zellen.slice(0, 3).join(",") || "–"}: ${a.frage}`);
+    li.append(marke, t); li.onclick = () => { gewaehlt = i; zeichnen(zustand); };
+    liste.append(li);
+  });
+
+  const a = z.aufgaben[gewaehlt];
+  $("detail").hidden = !a;
+  if (a) {
+    text($("d-fund"), `(${a.fundstelle})`); text($("d-frage"), a.frage);
+    $("d-loesung-box").hidden = !a.formel_de; text($("d-loesung"), a.formel_de);
+    $("d-ziel-box").hidden = !a.ziel_zellen.length; text($("d-ziel"), a.ziel_zellen.join(", "));
+    text($("d-erkl"), a.erklaerung);
+    text($("d-sperre"), a.sperrgrund && a.sperrgrund !== "nur Erklärung" ? `Nicht automatisch eintragbar: ${a.sperrgrund}` : "");
+    $("eintragen").disabled = !a.darf || z.beschaeftigt;
+    $("eintragen").hidden = z.nur_erklaeren;
+  }
+  $("antwort-box").hidden = !z.antwort; text($("antwort"), z.antwort);
+  $("pruefen").disabled = $("fragen").disabled = z.beschaeftigt;
+}
+
+async function abfragen() {
+  try {
+    const z = await (await fetch("/api/zustand", { cache: "no-store" })).json();
+    if (z.version !== version) { version = z.version; zustand = z; zeichnen(z); }
+  } catch { text($("status"), "Programm läuft nicht mehr – start.bat erneut starten."); }
+}
+
+$("ja").onclick = () => aktion("analysieren");
+$("pruefen").onclick = () => aktion("analysieren");
+$("nein").onclick = () => aktion("ablehnen");
+$("zurueck").onclick = () => aktion("rueckgaengig");
+$("fragen").onclick = async () => {
+  const t = $("frage").value.trim(); if (!t) return;
+  const j = await aktion("fragen", { text: t }); if (j.ok) $("frage").value = "";
+};
+$("frage").addEventListener("keydown", (e) => { if (e.key === "Enter") $("fragen").click(); });
+$("beenden").onclick = async () => {
+  await aktion("beenden"); document.body.replaceChildren();
+  document.body.append("Excel-KI wurde beendet. Dieses Fenster kann geschlossen werden.");
+};
+
+// Eintragen: erst Vorschau holen (inkl. belegter Zellen), dann eigene Bestätigung
+$("eintragen").onclick = async () => {
+  const j = await aktion("vorschau", { nr: gewaehlt }); if (!j.ok) return;
+  const v = j.ergebnis;
+  text($("dlg-blatt"), `Blatt „${v.blatt}“`);
+  const tab = $("dlg-tabelle"); tab.replaceChildren();
+  for (const [z, i] of v.eintraege.slice(0, 30)) {
+    const tr = tab.insertRow(); text(tr.insertCell(), z); const td = tr.insertCell(); td.className = "formel"; text(td, i);
+  }
+  $("dlg-warnung").hidden = !v.belegt.length;
+  text($("dlg-warnung"), "Achtung, diese Zellen sind nicht leer und werden überschrieben: " +
+       v.belegt.slice(0, 10).map(([z, alt]) => `${z} (${alt})`).join(", "));
+  $("dialog").style.display = "flex";
+  $("dlg-ja").dataset.nr = gewaehlt;
+};
+$("dlg-nein").onclick = () => { $("dialog").style.display = "none"; };
+$("dlg-ja").onclick = async () => {
+  $("dialog").style.display = "none";
+  await aktion("eintragen", { nr: Number($("dlg-ja").dataset.nr) });
+};
+
+abfragen(); setInterval(abfragen, 1000);
+</script>
+</body>
+</html>

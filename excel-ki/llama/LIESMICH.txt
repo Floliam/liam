@@ -1,3 +1,4 @@
+Normalerweise erledigt das EINRICHTEN.bat automatisch. Von Hand:
 Hier llama.cpp fuer Windows entpacken, sodass llama\llama-server.exe existiert.
 Download: https://github.com/ggml-org/llama.cpp/releases
   -> Datei "llama-<version>-bin-win-cpu-x64.zip" (laeuft auf jedem PC, ohne Grafikkarte)

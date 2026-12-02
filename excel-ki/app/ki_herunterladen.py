@@ -33,20 +33,30 @@ def json_holen(url: str):
 
 
 def laden(url: str, ziel: str) -> None:
-    """Mit Fortschritt; erst als .teil speichern, damit ein Abbruch nichts Halbes hinterlässt."""
+    """Mit Fortschritt und Fortsetzen: bricht das Internet ab, einfach erneut starten –
+    der Download macht dort weiter, wo er aufgehört hat (Datei *.teil)."""
     teil = ziel + ".teil"
-    with urllib.request.urlopen(urllib.request.Request(url, headers=KENNUNG), timeout=60) as r, \
-            open(teil, "wb") as f:
-        gesamt = int(r.headers.get("Content-Length") or 0)
+    schon = os.path.getsize(teil) if os.path.exists(teil) else 0
+    kopf = dict(KENNUNG)
+    if schon:
+        kopf["Range"] = f"bytes={schon}-"
+        print(f"  setze Download fort bei {schon/1e9:.2f} GB")
+    with urllib.request.urlopen(urllib.request.Request(url, headers=kopf), timeout=60) as r:
+        if schon and r.status != 206:  # Server kann nicht fortsetzen → von vorn
+            schon = 0
+        rest = int(r.headers.get("Content-Length") or 0)
+        gesamt = schon + rest
         frei = shutil.disk_usage(os.path.dirname(ziel)).free
-        if gesamt and gesamt > frei:
-            raise SystemExit(f"Zu wenig Platz auf dem Stick: braucht {gesamt/1e9:.1f} GB, frei {frei/1e9:.1f} GB")
-        geladen = 0
-        while block := r.read(1 << 20):
-            f.write(block)
-            geladen += len(block)
-            if gesamt:
-                print(f"\r  {geladen/1e9:5.2f} / {gesamt/1e9:.2f} GB  ({geladen*100//gesamt} %)", end="", flush=True)
+        if rest and rest > frei:
+            raise SystemExit(f"Zu wenig Platz auf dem Stick: braucht {rest/1e9:.1f} GB, frei {frei/1e9:.1f} GB")
+        with open(teil, "ab" if schon else "wb") as f:
+            geladen = schon
+            while block := r.read(1 << 20):
+                f.write(block)
+                geladen += len(block)
+                if gesamt:
+                    print(f"\r  {geladen/1e9:5.2f} / {gesamt/1e9:.2f} GB  ({geladen*100//gesamt} %)",
+                          end="", flush=True)
     print()
     os.replace(teil, ziel)
 
@@ -90,16 +100,17 @@ def llama_laden() -> None:
     raise SystemExit("Im ZIP war keine llama-server.exe – bitte von Hand prüfen.")
 
 
-def modell_laden() -> None:
+def modell_laden(wahl: str | None = None) -> None:
     ziel = os.path.join(STICK, "modelle", "modell.gguf")
     if os.path.exists(ziel):
         print(f"Modell ist schon da: {ziel} ({os.path.getsize(ziel)/1e9:.1f} GB)")
         return
-    print("\nWelches Modell?")
-    for k, (repo, info) in MODELLE.items():
-        print(f"  {k}) {repo.split('/')[1]}  –  {info}")
-    print("  oder eigenes Hugging-Face-Repo eingeben (z. B. name/xyz-GGUF)")
-    wahl = input("Auswahl [1]: ").strip() or "1"
+    if wahl is None:
+        print("\nWelches Modell?")
+        for k, (repo, info) in MODELLE.items():
+            print(f"  {k}) {repo.split('/')[1]}  –  {info}")
+        print("  oder eigenes Hugging-Face-Repo eingeben (z. B. name/xyz-GGUF)")
+        wahl = input("Auswahl [1]: ").strip() or "1"
     repo = MODELLE[wahl][0] if wahl in MODELLE else wahl
     info = json_holen(f"https://huggingface.co/api/models/{repo}")
     dateien = [s["rfilename"] for s in info.get("siblings", [])]
@@ -116,9 +127,13 @@ def modell_laden() -> None:
 
 
 def main() -> None:
+    import argparse
+    p = argparse.ArgumentParser()
+    p.add_argument("--modell", help="1 = groß, 2 = klein, oder Hugging-Face-Repo; ohne = nachfragen")
+    args = p.parse_args()
     try:
         llama_laden()
-        modell_laden()
+        modell_laden(args.modell)
     except OSError as e:
         sys.exit(f"Download fehlgeschlagen: {e}\nInternet da? Firmen-/Schulnetz blockiert evtl. GitHub/Hugging Face.")
     print("\nFertig. Jetzt demo.bat starten (beim ersten Mal dauert das Laden des Modells etwas).")
