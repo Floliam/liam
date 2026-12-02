@@ -9,6 +9,8 @@ Lösung ein.
 
 *Links: Aufgaben erkannt, Rückfrage. Rechts: Lösung mit Erklärung, „In Excel eintragen“ ist aktiv.*
 
+Schritt für Schritt am PC: **[CHECKLISTE_PC.md](CHECKLISTE_PC.md)** (mit Fehlerhilfe).
+
 ## Ablauf
 
 ```
