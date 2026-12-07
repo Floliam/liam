@@ -70,6 +70,12 @@ def config_setzen(**werte) -> None:
         json.dump(cfg, f, indent=2, ensure_ascii=False)
 
 
+def windows_cpu_zip(name: str) -> bool:
+    """z. B. llama-b13045-bin-win-cpu-x64.zip – nicht cuda/vulkan/arm64 und keine cudart-Pakete."""
+    n = name.lower()
+    return n.startswith("llama-") and n.endswith(".zip") and all(t in n for t in ("-win-", "cpu", "x64"))
+
+
 def llama_laden() -> None:
     ordner = os.path.join(STICK, "llama")
     vorhanden = [os.path.join(w, "llama-server.exe") for w, _, d in os.walk(ordner) if "llama-server.exe" in d]
@@ -77,14 +83,19 @@ def llama_laden() -> None:
         print(f"llama.cpp ist schon da: {vorhanden[0]}")
         return
     print("Suche aktuelle llama.cpp-Version für Windows (CPU, 64 bit) …")
-    rel = json_holen("https://api.github.com/repos/ggml-org/llama.cpp/releases/latest")
-    passend = [a for a in rel["assets"]
-               if a["name"].endswith(".zip") and all(t in a["name"].lower() for t in ("win", "cpu", "x64"))]
-    if not passend:
-        namen = "\n  ".join(a["name"] for a in rel["assets"] if "win" in a["name"].lower())
-        raise SystemExit("Keine passende Datei gefunden. Bitte von Hand laden (siehe llama/LIESMICH.txt).\n"
-                         f"Windows-Dateien in {rel.get('tag_name')}:\n  {namen}")
-    asset = passend[0]
+    # Achtung: "releases/latest" zeigt bei llama.cpp auf eine Version OHNE Programmdateien.
+    # Die fertigen Windows-Dateien hängen an den Build-Versionen (b12345, als "Pre-release"
+    # markiert). Darum die neuesten Versionen durchgehen und die erste mit passender Datei nehmen.
+    versionen = json_holen("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=30")
+    gefunden = None
+    for rel in versionen:
+        passend = [a for a in rel.get("assets", []) if windows_cpu_zip(a["name"])]
+        if passend:
+            gefunden = (rel, passend[0])
+            break
+    if not gefunden:
+        raise SystemExit("Keine passende Datei gefunden. Bitte von Hand laden (siehe llama/LIESMICH.txt).")
+    rel, asset = gefunden
     print(f"  {rel.get('tag_name')}: {asset['name']}")
     zip_pfad = os.path.join(ordner, asset["name"])
     laden(asset["browser_download_url"], zip_pfad)

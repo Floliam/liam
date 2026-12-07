@@ -148,10 +148,14 @@ class Herunterladen(unittest.TestCase):
 
             def json_holen(url):
                 if "github" in url:
-                    return {"tag_name": "vX", "assets": [
-                        {"name": "llama-vX-bin-win-cuda-x64.zip", "browser_download_url": "u1"},
-                        {"name": "llama-vX-bin-win-cpu-x64.zip", "browser_download_url": "u2"},
-                        {"name": "llama-vX-bin-ubuntu-x64.zip", "browser_download_url": "u3"}]}
+                    # wie bei llama.cpp: neueste Version ohne Programme, Builds als Pre-release
+                    return [{"tag_name": "v1.1.1", "assets": [{"name": "nightly-tag.txt", "browser_download_url": "x"}]},
+                            {"tag_name": "b13045", "assets": [
+                                {"name": "cudart-llama-bin-win-cuda-12.4-x64.zip", "browser_download_url": "u0"},
+                                {"name": "llama-b13045-bin-win-cpu-arm64.zip", "browser_download_url": "u1"},
+                                {"name": "llama-b13045-bin-win-cuda-12.4-x64.zip", "browser_download_url": "u4"},
+                                {"name": "llama-b13045-bin-win-cpu-x64.zip", "browser_download_url": "u2"},
+                                {"name": "llama-b13045-bin-ubuntu-x64.tar.gz", "browser_download_url": "u3"}]}]
                 return {"cardData": {"license": "apache-2.0"}, "siblings": [
                     {"rfilename": "Modell-Q8_0.gguf"},
                     {"rfilename": "Modell-Q4_K_M-00001-of-00002.gguf"},

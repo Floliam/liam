@@ -1,5 +1,9 @@
 Normalerweise erledigt das EINRICHTEN.bat automatisch. Von Hand:
-Hier llama.cpp fuer Windows entpacken, sodass llama\llama-server.exe existiert.
-Download: https://github.com/ggml-org/llama.cpp/releases
-  -> Datei "llama-<version>-bin-win-cpu-x64.zip" (laeuft auf jedem PC, ohne Grafikkarte)
-Alle Dateien aus dem ZIP (exe + dll) direkt in diesen Ordner kopieren.
+
+1. https://github.com/ggml-org/llama.cpp/releases oeffnen.
+   ACHTUNG: Die mit "Latest" markierte Version hat KEINE Programmdateien.
+   Die oberste Version mit Namen "b" + Zahl (z. B. b13045, als "Pre-release" markiert) nehmen.
+2. Unter "Assets" die Datei  llama-<version>-bin-win-cpu-x64.zip  laden
+   (laeuft auf jedem PC, ohne Grafikkarte).
+3. Alle Dateien aus dem ZIP (exe + dll) direkt in diesen Ordner kopieren,
+   sodass llama\llama-server.exe existiert.
