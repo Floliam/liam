@@ -118,7 +118,8 @@ class Steuerung:
         if k and schluessel not in self.schon_gefragt:
             self.schon_gefragt.add(schluessel)
             self.setzen(nachfrage={"anzahl": len(k), "liste": [[a, t[:90]] for a, t in k[:6]]})
-            piepen()
+            if self.cfg.get("ton_bei_nachfrage", True):
+                piepen()  # Hinweis, weil das Fenster oft hinter Excel liegt
 
     # --- Aktionen (aus dem HTTP-Server) ----------------------------------------
     def _im_hintergrund(self, funktion, ergebnis_feld: str) -> None:
