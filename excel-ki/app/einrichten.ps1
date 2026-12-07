@@ -64,6 +64,9 @@ try {
     }
     PyRun -m pip install --disable-pip-version-check --no-warn-script-location -r requirements.txt
     if ($LASTEXITCODE -ne 0) { throw 'Pakete konnten nicht installiert werden (Internet? Firmen-/Schulnetz?).' }
+    if (-not (Test-Path (Join-Path $Stick 'beispiel.xlsx'))) {
+        PyRun tests\beispiel_erzeugen.py   # Testmappe mit Aufgaben, falls sie fehlt
+    }
 
     Schritt '4/4  KI: llama.cpp + Modell Qwen2.5-7B (ca. 4,7 GB - das dauert)'
     PyRun app\ki_herunterladen.py --modell 1

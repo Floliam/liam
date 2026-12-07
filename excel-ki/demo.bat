@@ -6,5 +6,9 @@ if not exist "python\python.exe" (
   pause
   exit /b 1
 )
-python\python.exe app\main.py --demo beispiel.xlsx
+if exist "beispiel.xlsx" (
+  python\python.exe app\main.py --demo beispiel.xlsx
+) else (
+  python\python.exe app\main.py --demo
+)
 pause
