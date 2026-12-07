@@ -15,7 +15,7 @@
   },
   "nur_erklaeren": false,
   "automatisch_nachfragen": true,
-  "ton_bei_nachfrage": true,
+  "ton_bei_nachfrage": false,
   "abfrage_intervall_sek": 2,
   "max_zellen": 400,
   "fenster_immer_oben": true

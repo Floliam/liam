@@ -139,8 +139,8 @@ auf jedem Windows-PC vorhanden, Internet braucht es dafür nicht. Das Programm l
 Hintergrund weiter, auch wenn du das Fenster schließt. Ein erneuter Klick auf
 `start.bat` öffnet das Fenster wieder. **„Beenden“** oben rechts beendet das Programm
 ganz und gibt den Arbeitsspeicher der KI wieder frei. Erkennt das Programm Aufgaben,
-piept es kurz, und der Fenstertitel zeigt „● Aufgaben erkannt“. Den Ton schaltest du in
-`config.json` mit `"ton_bei_nachfrage": false` ab.
+zeigt der Fenstertitel „● Aufgaben erkannt“. Einen zusätzlichen Piepton schaltest du in
+`config.json` mit `"ton_bei_nachfrage": true` ein.
 
 ## Einstellungen (`config.json`)
 
@@ -149,7 +149,7 @@ piept es kurz, und der Fenstertitel zeigt „● Aufgaben erkannt“. Den Ton sc
 | `ki_backend` | `"lokal"` oder `"claude"` |
 | `nur_erklaeren` | `true` = die KI darf **nie** in Excel schreiben, sie erklärt nur |
 | `automatisch_nachfragen` | `false` = keine automatische Rückfrage, nur über „Blatt jetzt prüfen“ |
-| `ton_bei_nachfrage` | `false` = kein Piepton, wenn Aufgaben erkannt werden |
+| `ton_bei_nachfrage` | `true` = kurzer Piepton, wenn Aufgaben erkannt werden (Standard: aus) |
 | `abfrage_intervall_sek` | wie oft das Blatt gelesen wird |
 | `max_zellen` | Obergrenze der Zellen, die an die KI gehen (große Blätter werden gekürzt) |
 | `lokal.kontext_tokens` | mehr = größere Blätter, braucht mehr RAM |
