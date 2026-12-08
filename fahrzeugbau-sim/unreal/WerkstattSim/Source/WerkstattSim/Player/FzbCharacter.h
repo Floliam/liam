@@ -61,6 +61,9 @@ public:
 
 	static FText ToolName(EFzbTool InTool);
 	float GetTorchSensitivity() const { return TorchSensitivity; }
+	float GetLookSensitivity() const { return LookSensitivity; }
+	void SetLookSensitivity(float V) { LookSensitivity = V; }
+	void SetTorchSensitivity(float V) { TorchSensitivity = V; }
 
 private:
 	void CreateInput();

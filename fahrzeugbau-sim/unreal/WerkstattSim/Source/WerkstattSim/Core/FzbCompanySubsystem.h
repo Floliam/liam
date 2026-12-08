@@ -26,6 +26,12 @@ public:
 				 bool bCompleted, const FString& Summary);
 
 	bool Save();
+
+	/** Neues Spiel: Firmenstand auf den Anfang setzen (Steuerungseinstellungen bleiben). */
+	void ResetCompany();
+
+	/** Nach "Neues Spiel" startet die neu geladene Werkstatt ohne Hauptmenue. */
+	bool bSkipMainMenuOnce = false;
 	UFzbSaveGame* GetSave() const { return SaveGame; }
 
 	static const FString SlotName;

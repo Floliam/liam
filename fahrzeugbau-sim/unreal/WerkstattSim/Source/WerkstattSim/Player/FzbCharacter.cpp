@@ -4,10 +4,13 @@
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Core/FzbCompanySubsystem.h"
 #include "Core/FzbGameMode.h"
+#include "Core/FzbSaveGame.h"
 #include "Effects/FzbSparks.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
+#include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -26,6 +29,7 @@ using namespace FzbShapes;
 AFzbCharacter::AFzbCharacter()
 {
 	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bTickEvenWhenPaused = true;  // Eingaben fuer das Pausemenue
 	GetCapsuleComponent()->InitCapsuleSize(38.f, 90.f);
 
 	FirstPersonCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("EgoKamera"));
@@ -73,6 +77,16 @@ void AFzbCharacter::BeginPlay()
 
 	GrinderSound->SetVoice(EFzbSynthVoice::Grinder);
 	GrinderSound->SetLevel(0.f);
+
+	// Gespeicherte Steuerungseinstellungen
+	if (const UFzbCompanySubsystem* Co = GetGameInstance() ? GetGameInstance()->GetSubsystem<UFzbCompanySubsystem>() : nullptr)
+	{
+		if (const UFzbSaveGame* Sv = Co->GetSave())
+		{
+			LookSensitivity = FMath::Clamp(Sv->MouseSensitivity, 0.25f, 8.f);
+			TorchSensitivity = FMath::Clamp(Sv->TorchSensitivity, 0.1f, 8.f);
+		}
+	}
 	GrinderSound->Start();
 
 	UpdateViewMode();
@@ -211,7 +225,13 @@ void AFzbCharacter::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	APlayerController* PC = Cast<APlayerController>(GetController());
 	AFzbJobDirector* Director = GetDirector();
-	if (PC && Director)
+	const bool bPauseKey = PC && (PC->WasInputKeyJustPressed(EKeys::Escape) || PC->WasInputKeyJustPressed(EKeys::P) ||
+								  PC->WasInputKeyJustPressed(EKeys::Gamepad_Special_Right));
+	if (PC && Director && bPauseKey && Mode != EFzbControlMode::Panel)
+	{
+		Director->OpenPauseMenu(this);
+	}
+	else if (PC && Director)
 	{
 		switch (Mode)
 		{

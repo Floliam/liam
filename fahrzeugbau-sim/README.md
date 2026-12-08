@@ -26,6 +26,16 @@ aus dem Ausgabefenster genügen, um sie zu beheben.
 3. kompiliert das Projekt (`Logs/1_kompilieren.log`),
 4. packt das Spiel nach `Spiel/Windows/WerkstattSim.exe` (`Logs/2_packen.log`) und legt eine Desktop-Verknüpfung an.
 
+**Spiel zum Weitergeben:** `tools/windows/RELEASE_BAUEN.bat` baut die Shipping-Version und mit
+Inno Setup (wird per `winget` installiert) den Installer `Installer/WerkstattSimulator_Setup_0.1.0.exe`.
+Er legt Startmenü- und Desktop-Eintrag an, installiert die Laufzeitkomponenten der Engine und
+lässt sich über „Apps“ in Windows wieder deinstallieren.
+
+Das Spiel startet wie ein normales Spiel: Startbild, Hauptmenü (Spiel starten/Weiterspielen,
+Neues Spiel, Einstellungen, Beenden), randloses Vollbild. Beim ersten Start stellt ein
+Leistungstest die Grafikstufe ein. In den Einstellungen lassen sich Qualität, Anzeigemodus,
+Auflösung, VSync, Bildratenbegrenzung sowie Maus- und Brennerempfindlichkeit ändern.
+
 Optionen: `-NurEditor` (kompilieren und Editor öffnen), `-Starten`, `-EnginePfad "D:\UE_5.5"`.
 Auf einem PC ohne Git: Inhalt von `tools/windows/HOLEN_UND_BAUEN.ps1` in PowerShell einfügen.
 Bei Fehlern die genannte Log-Datei zurückschicken.
@@ -83,6 +93,7 @@ MAG (135), Position PB, Bewertungsgruppe C.
 | V | Ego-/Verfolgerperspektive |
 | Tab | Auftrag und Zeichnung |
 | F1 | Ausbilder-Hilfe (Live-Anzeige der Brennerführung) |
+| Esc / P / Start | Pausemenü (Weiter, Auftrag, Einstellungen, Hauptmenü, Speichern und beenden). Im Editor beendet Esc das Testspiel, dort `P` benutzen. |
 | Am Schweißplatz | Mausrad Abstand, R/F Anstellwinkel, T/G Neigung, Bild auf/ab Empfindlichkeit, Enter Heften fertig |
 | Controller | linker/rechter Stick, A benutzen, Y Helm, RT Werkzeug/Taster, RB Werkzeug wechseln, Steuerkreuz Winkel |
 

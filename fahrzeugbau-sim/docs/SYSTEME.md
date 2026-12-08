@@ -25,11 +25,11 @@ Spielwerte sind vereinfachte Annahmen für das Spiel und keine Herstellerangaben
 | 14 | Elektrik/Hydraulik | ⬜ | – | Schaltpläne, Kabelbaum, Hydraulikkreis mit Druck |
 | 15 | Lackierung | ⬜ | – | Vorbehandlung, Schichtdicke, Lackfehler |
 | 16 | Fahren/Physik | ⬜ | – | Chaos Vehicles, Achslasten, Probefahrt, TÜV-artige Abnahme |
-| 17 | UI | ✅ | Canvas-HUD, Checkliste, Panels, Technische Zeichnung | UMG/CommonUI, Controller-Menüs, Tablet im Spiel |
+| 17 | UI | ✅ | Canvas-HUD, Hauptmenü, Pause, Einstellungen (Grafik, Anzeige, Maus), Checkliste, Technische Zeichnung | UMG/CommonUI, Controller-Menüs, Tablet im Spiel |
 | 18 | Audio | ✅ | prozedurales Lichtbogen- und Schleifgeräusch | MetaSounds, Hallen-Akustik |
 | 19 | Effekte | ✅ | CPU-Funken, Helmabdunklung, Blitz | Niagara, Rauch, Glühen, Anlauffarben |
 | 20 | Speichern | ✅ | `USaveGame` mit Version | Werkstattzustand, mehrere Slots |
-| 21 | Grafikoptionen | 🟡 | Scalability-Stufen der Engine | Eigenes Optionsmenü |
+| 21 | Grafikoptionen | ✅ | Menü: Qualität, Vollbild/Fenster, Auflösung, VSync, FPS-Limit; Leistungstest beim ersten Start | Einzelregler (Schatten, GI, Upscaler) |
 | 22 | Mehrsprachigkeit | 🟡 | Texte deutsch, im Code gebündelt | `FText`/String Tables, Localization Dashboard |
 | 23 | Tests | ✅ | 47 Kernprüfungen, Golden-Regression, 2 Engine-Tests | Functional Tests, Performance |
 

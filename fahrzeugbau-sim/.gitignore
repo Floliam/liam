@@ -13,3 +13,5 @@ core/build/
 # Build-Protokolle und gepacktes Spiel der Windows-Skripte
 Logs/
 Spiel/
+Spiel_Release/
+Installer/

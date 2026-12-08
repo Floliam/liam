@@ -20,4 +20,7 @@ public:
 	UPROPERTY() double BestScore = 0.0;
 	UPROPERTY() int32 JobsAttempted = 0;
 	UPROPERTY() FString LastReportSummary;
+	// Steuerungseinstellungen (Grafik speichert die Engine in GameUserSettings.ini)
+	UPROPERTY() float MouseSensitivity = 2.f;
+	UPROPERTY() float TorchSensitivity = 1.f;
 };

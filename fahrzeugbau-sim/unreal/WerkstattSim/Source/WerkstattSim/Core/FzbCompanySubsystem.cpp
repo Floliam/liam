@@ -15,10 +15,7 @@ void UFzbCompanySubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	}
 	if (!SaveGame)
 	{
-		SaveGame = Cast<UFzbSaveGame>(UGameplayStatics::CreateSaveGameObject(UFzbSaveGame::StaticClass()));
-		// Startausstattung: das Einsteigergeraet steht bereits in der Werkstatt.
-		SaveGame->OwnedWelderIds.Add(TEXT("WLD_KOMPAKT160"));
-		Save();
+		ResetCompany();
 	}
 	UE_LOG(LogFzb, Log, TEXT("Firma geladen: %.2f EUR, Ruf %d"), SaveGame->Money, SaveGame->Reputation);
 }
@@ -50,6 +47,20 @@ void UFzbCompanySubsystem::BookJob(const FString& JobId, double Payment, double 
 	SaveGame->BestScore = FMath::Max(SaveGame->BestScore, Score);
 	SaveGame->LastReportSummary = Summary;
 	if (bCompleted) SaveGame->CompletedJobIds.AddUnique(JobId);
+	Save();
+}
+
+void UFzbCompanySubsystem::ResetCompany()
+{
+	UFzbSaveGame* Old = SaveGame;
+	SaveGame = Cast<UFzbSaveGame>(UGameplayStatics::CreateSaveGameObject(UFzbSaveGame::StaticClass()));
+	if (Old)
+	{
+		SaveGame->MouseSensitivity = Old->MouseSensitivity;
+		SaveGame->TorchSensitivity = Old->TorchSensitivity;
+	}
+	// Startausstattung: das Einsteigergeraet steht bereits in der Werkstatt.
+	SaveGame->OwnedWelderIds.Add(TEXT("WLD_KOMPAKT160"));
 	Save();
 }
 

@@ -8,6 +8,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Core/FzbTypes.h"
+#include "Player/FzbCharacter.h"
 
 #include "FzbJobDirector.generated.h"
 
@@ -24,7 +25,12 @@ enum class EFzbPanel : uint8
 	Intro,
 	JobSheet,
 	Device,
-	Report
+	Report,
+	// Spielmenues (FzbJobDirectorMenu.cpp)
+	MainMenu,
+	Pause,
+	Settings,
+	ConfirmNewGame
 };
 
 struct FFzbStepInfo
@@ -97,6 +103,14 @@ public:
 	FString GetClockText() const;
 	double GetElapsedGameMinutes() const;
 	bool HasReport() const { return bHasReport; }
+
+	// --- Spielmenues: Hauptmenue, Pause, Einstellungen (FzbJobDirectorMenu.cpp) ---
+	void OpenPauseMenu(AFzbCharacter* Char);
+	bool IsMenuPanel() const;
+	int32 GetMenuIndex() const { return MenuIndex; }
+	FString GetMenuTitle() const;
+	TArray<FString> GetMenuItems() const;
+	FString GetMenuFootnote() const;
 	const FFzbReportView& GetReport() const { return Report; }
 
 private:
@@ -114,6 +128,18 @@ private:
 	void SetStepDone(EFzbStep Step);
 	bool IsStepDone(EFzbStep Step) const;
 
+	// Spielmenues
+	void HandleMenuInput(APlayerController* PC);
+	void ActivateMenuItem(int32 Index, int32 Dir, APlayerController* PC);
+	void OpenMenu(EFzbPanel InPanel);
+	void UpdateMenuInputMode(APlayerController* PC);
+	void LoadSettingsFromEngine();
+	void ApplySettings();
+	void StartNewGame();
+	void InitMenus();
+	void TickMenus();
+	TArray<uint8> GetMenuActions() const;
+
 	UPROPERTY() TObjectPtr<AFzbWorkshopBuilder> Builder;
 	UPROPERTY() TObjectPtr<AFzbPlate> BasePlate;
 	UPROPERTY() TObjectPtr<AFzbPlate> WebPlate;
@@ -123,7 +149,26 @@ private:
 	TArray<FFzbWelderData> Welders;
 	TArray<FFzbStepInfo> Steps;
 
-	EFzbPanel Panel = EFzbPanel::Intro;
+	EFzbPanel Panel = EFzbPanel::MainMenu;
+	EFzbControlMode ModeBeforePanel = EFzbControlMode::Walk;
+
+	// Menuezustand
+	int32 MenuIndex = 0;
+	EFzbPanel SettingsReturn = EFzbPanel::MainMenu;
+	bool bMenuCursor = false;
+	bool bPausedByMenu = false;
+	bool bIntroShown = false;
+	FVector2D LastMouse = FVector2D(-1.0, -1.0);
+
+	// Einstellungen, bis sie uebernommen werden
+	int32 OptQuality = 3;   // 0 Niedrig ... 4 Kino
+	int32 OptWindow = 1;    // 0 Vollbild, 1 Randloses Vollbild, 2 Fenster
+	int32 OptRes = 0;
+	int32 OptFps = 1;       // Index in FpsChoices
+	bool bOptVSync = true;
+	float OptMouse = 2.f;
+	float OptTorch = 1.f;
+	TArray<FIntPoint> Resolutions;
 	bool bHelp = true;  // Ausbilder-Hilfe: im ersten Auftrag standardmaessig an
 	FString Message;
 	float MessageTime = 0.f;

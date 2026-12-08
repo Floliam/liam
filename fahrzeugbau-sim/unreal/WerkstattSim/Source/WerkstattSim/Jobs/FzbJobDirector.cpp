@@ -52,6 +52,7 @@ namespace
 AFzbJobDirector::AFzbJobDirector()
 {
 	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bTickEvenWhenPaused = true;  // Menues muessen auch im Pausezustand reagieren
 }
 
 void AFzbJobDirector::Setup(AFzbWorkshopBuilder* InBuilder)
@@ -77,6 +78,7 @@ void AFzbJobDirector::BeginPlay()
 {
 	Super::BeginPlay();
 	ShowMessage(TEXT("Willkommen in deiner Werkstatt!"), 3.f);
+	InitMenus();
 }
 
 AFzbWeldFixture* AFzbJobDirector::GetFixture() const
@@ -167,6 +169,7 @@ void AFzbJobDirector::Tick(float DeltaSeconds)
 		AFzbCharacter* C = GetPlayerChar();
 		if (C && C->GetControlMode() != EFzbControlMode::Panel) C->SetControlMode(EFzbControlMode::Panel);
 	}
+	TickMenus();
 	// Zugluft durch das offene Rolltor erreicht den Schweissplatz
 	if (Builder)
 	{
@@ -209,6 +212,7 @@ FText AFzbJobDirector::GetPromptFor(AActor* Actor) const
 
 void AFzbJobDirector::OpenPanel(EFzbPanel InPanel, AFzbCharacter* Char)
 {
+	if (Char && Char->GetControlMode() != EFzbControlMode::Panel) ModeBeforePanel = Char->GetControlMode();
 	Panel = InPanel;
 	if (Char) Char->SetControlMode(EFzbControlMode::Panel);
 }
@@ -217,7 +221,9 @@ void AFzbJobDirector::ClosePanel()
 {
 	if (Panel == EFzbPanel::JobSheet) bJobRead = true;
 	Panel = EFzbPanel::None;
-	if (AFzbCharacter* C = GetPlayerChar()) C->SetControlMode(EFzbControlMode::Walk);
+	// Zurueck in den Modus vor dem Fenster (z. B. Positionieren nach dem Pausemenue)
+	if (AFzbCharacter* C = GetPlayerChar()) C->SetControlMode(ModeBeforePanel);
+	ModeBeforePanel = EFzbControlMode::Walk;
 }
 
 void AFzbJobDirector::ToggleJobSheet(AFzbCharacter* Char)
@@ -489,8 +495,13 @@ void AFzbJobDirector::ApplyDeviceMenu()
 
 void AFzbJobDirector::HandlePanelInput(APlayerController* PC)
 {
+	if (IsMenuPanel())
+	{
+		HandleMenuInput(PC);
+		return;
+	}
 	auto Pressed = [PC](const FKey& K) { return PC->WasInputKeyJustPressed(K); };
-	const bool bBack = Pressed(EKeys::Tab) || Pressed(EKeys::BackSpace) || Pressed(EKeys::E) || Pressed(EKeys::Gamepad_FaceButton_Right);
+	const bool bBack = Pressed(EKeys::Escape) || Pressed(EKeys::Tab) || Pressed(EKeys::BackSpace) || Pressed(EKeys::E) || Pressed(EKeys::Gamepad_FaceButton_Right);
 	const bool bOk = Pressed(EKeys::Enter) || Pressed(EKeys::Gamepad_FaceButton_Bottom);
 
 	switch (Panel)

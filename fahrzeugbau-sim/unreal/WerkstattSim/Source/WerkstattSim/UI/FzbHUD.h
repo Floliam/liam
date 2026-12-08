@@ -21,6 +21,9 @@ class WERKSTATTSIM_API AFzbHUD : public AHUD
 public:
 	virtual void DrawHUD() override;
 
+	/** Bildschirmrechtecke der Menuezeilen des letzten Bildes (fuer Maus-Auswahl). */
+	const TArray<FBox2D>& GetMenuRects() const { return MenuRects; }
+
 private:
 	// Grundelemente (Koordinaten in 1920x1080-Referenzpixeln, werden skaliert)
 	void Text(const FString& S, float X, float Y, const FLinearColor& C = FLinearColor::White, float Size = 1.f);
@@ -42,6 +45,9 @@ private:
 	void DrawDrawing(AFzbJobDirector* D, float X, float Y, float W, float H);
 	void DrawDevicePanel(AFzbJobDirector* D);
 	void DrawReport(AFzbJobDirector* D);
+	void DrawMenu(AFzbJobDirector* D);
+
+	TArray<FBox2D> MenuRects;
 
 	float Scale = 1.f;
 	UFont* Font = nullptr;

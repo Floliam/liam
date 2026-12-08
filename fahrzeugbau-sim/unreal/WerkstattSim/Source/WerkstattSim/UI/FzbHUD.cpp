@@ -79,6 +79,7 @@ void AFzbHUD::Bar(float X, float Y, float W, const FString& Label, double Value,
 void AFzbHUD::DrawHUD()
 {
 	Super::DrawHUD();
+	MenuRects.Reset();
 	if (!Canvas) return;
 	Scale = Canvas->SizeY / 1080.f;
 	Font = GEngine ? GEngine->GetMediumFont() : nullptr;
@@ -95,6 +96,10 @@ void AFzbHUD::DrawHUD()
 	case EFzbPanel::JobSheet: DrawJobSheet(D); return;
 	case EFzbPanel::Device: DrawDevicePanel(D); return;
 	case EFzbPanel::Report: DrawReport(D); return;
+	case EFzbPanel::MainMenu:
+	case EFzbPanel::Pause:
+	case EFzbPanel::Settings:
+	case EFzbPanel::ConfirmNewGame: DrawMenu(D); return;
 	default: break;
 	}
 
@@ -549,4 +554,44 @@ void AFzbHUD::DrawReport(AFzbJobDirector* D)
 	Text(R.bAccepted ? TEXT("[Enter] schließen   [N] neues Prüfstück schweißen")
 					 : TEXT("[Enter] / [N] neuer Versuch mit neuem Material   [Tab] schließen"),
 		 110.f, 990.f, Warn, 0.9f);
+}
+
+// --- Spielmenues ----------------------------------------------------------------
+
+void AFzbHUD::DrawMenu(AFzbJobDirector* D)
+{
+	const bool bMain = D->GetPanel() == EFzbPanel::MainMenu;
+	// Hauptmenue: Werkstatt im Hintergrund sichtbar; links ein dunkles Band wie bei Spielemenues
+	Rect(0.f, 0.f, 1920.f, 1080.f, FLinearColor(0.f, 0.f, 0.f, bMain ? 0.25f : 0.5f));
+	Rect(0.f, 0.f, 860.f, 1080.f, FLinearColor(0.01f, 0.012f, 0.016f, 0.86f));
+	Rect(860.f, 0.f, 4.f, 1080.f, Frame);
+
+	const float X = 120.f;
+	Text(D->GetMenuTitle(), X, 150.f, Frame, 2.4f);
+	if (bMain)
+	{
+		Text(TEXT("Fahrzeugbau und Werkstatt  ·  Kapitel 1: Die erste Werkstatt"), X, 230.f, Dim, 1.f);
+	}
+
+	const TArray<FString> Items = D->GetMenuItems();
+	const bool bSettings = D->GetPanel() == EFzbPanel::Settings;
+	const float Step = bSettings ? 58.f : 70.f;
+	const float H = bSettings ? 48.f : 58.f;
+	const float W = 660.f;
+	float Y = bSettings ? 270.f : 340.f;
+	for (int32 i = 0; i < Items.Num(); ++i)
+	{
+		const bool bSel = i == D->GetMenuIndex();
+		if (bSel)
+		{
+			Rect(X - 20.f, Y, W, H, FLinearColor(0.95f, 0.6f, 0.05f, 0.22f));
+			Rect(X - 20.f, Y, 6.f, H, Frame);
+		}
+		Text(Items[i], X + 6.f, Y + (bSettings ? 9.f : 12.f), bSel ? FLinearColor::White : Dim, bSettings ? 1.15f : 1.4f);
+		MenuRects.Add(FBox2D(FVector2D((X - 20.f) * Scale, Y * Scale), FVector2D((X - 20.f + W) * Scale, (Y + H) * Scale)));
+		Y += Step;
+	}
+
+	Text(D->GetMenuFootnote(), X, 1010.f, Dim, 0.8f);
+	if (D->GetMessageTime() > 0.f) Text(D->GetMessage(), X, 960.f, Warn, 0.95f);
 }

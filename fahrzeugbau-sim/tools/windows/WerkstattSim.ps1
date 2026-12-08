@@ -8,20 +8,25 @@
     3. Editor-Module kompilieren   -> Logs\1_kompilieren.log
     4. Spiel kochen und packen     -> Spiel\Windows\WerkstattSim.exe, Logs\2_packen.log
     5. Optional starten
+    Mit -Release: Shipping-Version (ohne Entwicklerkonsole) plus Installer
+                  Installer\WerkstattSimulator_Setup_<Version>.exe (Inno Setup, per winget)
 
   Schlägt ein Schritt fehl, nennt das Skript die Protokolldatei. Diese Datei an Claude schicken.
 #>
 param(
     [string]$EnginePfad = "",
     [switch]$NurEditor,      # nur kompilieren und den Editor öffnen, nicht packen
-    [switch]$Starten         # nach dem Packen das Spiel starten
+    [switch]$Starten,        # nach dem Packen das Spiel starten
+    [switch]$Release         # Shipping-Build und Installer erzeugen
 )
 
 $ErrorActionPreference = "Continue"   # nativer stderr (Compiler) darf das Skript nicht abbrechen
 $Wurzel   = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $Projekt  = Join-Path $Wurzel "unreal\WerkstattSim\WerkstattSim.uproject"
 $LogOrdner = Join-Path $Wurzel "Logs"
-$Ausgabe  = Join-Path $Wurzel "Spiel"
+$Ausgabe  = Join-Path $Wurzel $(if ($Release) { "Spiel_Release" } else { "Spiel" })
+$Version  = "0.1.0"
+$Konfig   = if ($Release) { "Shipping" } else { "Development" }
 New-Item -ItemType Directory -Force -Path $LogOrdner | Out-Null
 
 function Schritt($Text) { Write-Host ""; Write-Host "=== $Text ===" -ForegroundColor Cyan }
@@ -134,8 +139,10 @@ if ($NurEditor) {
 Schritt "4/4 Spiel kochen und packen (beim ersten Mal 10-40 Minuten)"
 $Uat = Join-Path $UE "Engine\Build\BatchFiles\RunUAT.bat"
 $Log2 = Join-Path $LogOrdner "2_packen.log"
-& $Uat BuildCookRun "-project=$Projekt" -noP4 -platform=Win64 -clientconfig=Development `
-    -build -cook -stage -pak -archive "-archivedirectory=$Ausgabe" -utf8output -unattended 2>&1 |
+$Extra = @()
+if ($Release) { $Extra += "-prereqs"}
+& $Uat BuildCookRun "-project=$Projekt" -noP4 -platform=Win64 "-clientconfig=$Konfig" `
+    -build -cook -stage -pak -archive "-archivedirectory=$Ausgabe" -utf8output -unattended @Extra 2>&1 |
     Tee-Object -FilePath $Log2
 if ($LASTEXITCODE -ne 0) {
     Write-Host ""
@@ -158,4 +165,31 @@ try {
 
 Write-Host ""
 Write-Host "Fertig: $Exe" -ForegroundColor Green
+
+# ---------------------------------------------------------------- 5. Installer (nur -Release)
+if ($Release) {
+    Schritt "Installer erzeugen (Inno Setup)"
+    function Finde-ISCC {
+        @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
+          "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+    }
+    $Iscc = Finde-ISCC
+    if (-not $Iscc -and (Hat-Winget)) {
+        winget install --id JRSoftware.InnoSetup -e --accept-package-agreements --accept-source-agreements
+        $Iscc = Finde-ISCC
+    }
+    if (-not $Iscc) { Fehler "Inno Setup nicht gefunden. Bitte von https://jrsoftware.org/isdl.php installieren und erneut starten." }
+    $InstallerOrdner = Join-Path $Wurzel "Installer"
+    New-Item -ItemType Directory -Force -Path $InstallerOrdner | Out-Null
+    $Icon = Join-Path $Wurzel "unreal\WerkstattSim\Build\Windows\Application.ico"
+    $Log3 = Join-Path $LogOrdner "3_installer.log"
+    & $Iscc "/DSrcDir=$(Split-Path $Exe)" "/DOutDir=$InstallerOrdner" "/DIconFile=$Icon" "/DAppVersion=$Version" `
+        (Join-Path $PSScriptRoot "Installer.iss") 2>&1 | Tee-Object -FilePath $Log3
+    if ($LASTEXITCODE -ne 0) { Fehler "Installer fehlgeschlagen. Bitte diese Datei an Claude schicken: $Log3" }
+    $Setup = Join-Path $InstallerOrdner "WerkstattSimulator_Setup_$Version.exe"
+    Write-Host ""
+    Write-Host "Installer fertig: $Setup" -ForegroundColor Green
+    Write-Host "Diese eine Datei kannst du weitergeben: Doppelklick installiert das Spiel mit Startmenü- und Desktop-Eintrag."
+}
+
 if ($Starten) { Start-Process $Exe }
