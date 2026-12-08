@@ -9,3 +9,7 @@ unreal/WerkstattSim/.vscode/
 unreal/WerkstattSim/.idea/
 # Kern-Build
 core/build/
+
+# Build-Protokolle und gepacktes Spiel der Windows-Skripte
+Logs/
+Spiel/

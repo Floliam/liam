@@ -17,6 +17,19 @@ Zeichnung hergestellt, geprüft und vom Meister abgenommen wird.
 Beim ersten Öffnen in UE5 sind Compilerfehler möglich. Die Fehlermeldungen
 aus dem Ausgabefenster genügen, um sie zu beheben.
 
+## Automatisch einrichten und bauen (Windows)
+
+`tools/windows/START_HIER.bat` per Doppelklick starten. Das Skript
+1. installiert bei Bedarf Visual Studio 2022 mit C++ (per `winget`),
+2. sucht Unreal Engine 5.5 und öffnet sonst den Epic Games Launcher. Die Engine-Installation
+   (Bibliothek → Engine-Versionen → + → 5.5) ist der einzige Handgriff, weil sie dein Epic-Konto braucht.
+3. kompiliert das Projekt (`Logs/1_kompilieren.log`),
+4. packt das Spiel nach `Spiel/Windows/WerkstattSim.exe` (`Logs/2_packen.log`) und legt eine Desktop-Verknüpfung an.
+
+Optionen: `-NurEditor` (kompilieren und Editor öffnen), `-Starten`, `-EnginePfad "D:\UE_5.5"`.
+Auf einem PC ohne Git: Inhalt von `tools/windows/HOLEN_UND_BAUEN.ps1` in PowerShell einfügen.
+Bei Fehlern die genannte Log-Datei zurückschicken.
+
 ## Projekt öffnen und spielen
 
 Voraussetzungen: Windows-PC, Unreal Engine 5 (Code geschrieben für die 5.4–5.6-API),
