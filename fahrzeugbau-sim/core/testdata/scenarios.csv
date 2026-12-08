@@ -1,0 +1,17 @@
+# Gemeinsame Testszenarien fuer C++-Kern und Browser-Prototyp.
+# Spalten: name,wireFeed,voltage,gasFlow,speed,offset,ctwd,work,travel,clean,gap,draft,endDwell,wobble,skipFrom,skipTo
+name,wireFeed,voltage,gasFlow,speed,offset,ctwd,work,travel,clean,gap,draft,endDwell,wobble,skipFrom,skipTo
+ideal,4.0,20.85,12,5.0,0,12,45,10,1,0,0,0.5,0,-1,-1
+zu_schnell,4.0,20.85,12,9.0,0,12,45,10,1,0,0,0.5,0,-1,-1
+zu_langsam,4.0,20.85,12,2.2,0,12,45,10,1,0,0,0.5,0,-1,-1
+ohne_gas,4.0,20.85,3,5.0,0,12,45,10,1,0,0,0.5,0,-1,-1
+zugluft_rolltor,4.0,20.85,12,5.0,0,12,45,10,1,0,0.8,0.5,0,-1,-1
+spannung_hoch,4.0,25.5,12,5.0,0,12,45,10,1,0,0,0.5,0,-1,-1
+spannung_niedrig,4.0,17.0,12,5.0,0,12,45,10,1,0,0,0.5,0,-1,-1
+versatz,4.0,20.85,12,5.0,3.0,12,45,10,1,0,0,0.5,0,-1,-1
+walzhaut,4.0,20.85,12,5.0,0,12,45,10,0.2,0,0,0.5,0,-1,-1
+unruhig,4.0,20.85,12,5.0,0,12,45,10,1,0,0,0.5,0.45,-1,-1
+unterbrochen,4.0,20.85,12,5.0,0,12,45,10,1,0,0,0.5,0,90,110
+endkrater,4.0,20.85,12,5.0,0,12,45,10,1,0,0,0.0,0,-1,-1
+langer_draht,4.0,20.85,12,5.0,0,24,45,10,1,0,0,0.5,0,-1,-1
+grosser_spalt,4.0,20.85,12,5.0,0,12,45,10,1,2.5,0,0.5,0,-1,-1

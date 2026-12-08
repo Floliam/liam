@@ -1,0 +1,41 @@
+[
+  {
+    "id": "AU-0001",
+    "companyId": "CMP_BERGTAL",
+    "customerName": "Ing. Verena Mayrhofer",
+    "title": "Halterungswinkel für Streuer-Konsole (Prüfstück)",
+    "description": "Bevor wir Ihnen die Serie der Streuer-Konsolen geben, möchten wir ein Prüfstück sehen: ein T-Stoß aus zwei Flachstählen mit einer einseitigen Kehlnaht.",
+    "faultDescription": "",
+    "scope": [
+      "Zeichnung lesen",
+      "Persönliche Schutzausrüstung anlegen",
+      "Schweißgerät wählen und einstellen",
+      "Material holen",
+      "Schweißzone blank schleifen und Kanten entgraten",
+      "Steg nach Anrisslinie positionieren und prüfen",
+      "Beidseitig heften",
+      "Kehlnaht a3 über 200 mm schweißen",
+      "Nacharbeit und Sichtprüfung",
+      "Prüfstück an den Meister übergeben"
+    ],
+    "materialId": "MAT_S235JR_FL5",
+    "thicknessMm": 5,
+    "basePlateMm": [200, 80, 5],
+    "webPlateMm": [200, 60, 5],
+    "scribeLineFromEdgeMm": 40,
+    "seamLengthMm": 200,
+    "nominalThroatMm": 3,
+    "weldPosition": "PB",
+    "process": "MAG (135)",
+    "requiredLevel": "C",
+    "angleNominalDeg": 90,
+    "angleTolDeg": 2,
+    "offsetTolMm": 1,
+    "gapMaxMm": 1,
+    "estimatedMinutes": 45,
+    "deadlineDays": 2,
+    "budgetEur": 85,
+    "difficulty": 1,
+    "notes": "Bewertungsgruppe C (angelehnt an ISO 5817, im Spiel vereinfacht). Rolltor beim Schweißen geschlossen halten – Zugluft verweht das Schutzgas."
+  }
+]

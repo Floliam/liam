@@ -1,0 +1,11 @@
+# Unreal Engine
+unreal/WerkstattSim/Binaries/
+unreal/WerkstattSim/Intermediate/
+unreal/WerkstattSim/Saved/
+unreal/WerkstattSim/DerivedDataCache/
+unreal/WerkstattSim/.vs/
+unreal/WerkstattSim/*.sln
+unreal/WerkstattSim/.vscode/
+unreal/WerkstattSim/.idea/
+# Kern-Build
+core/build/

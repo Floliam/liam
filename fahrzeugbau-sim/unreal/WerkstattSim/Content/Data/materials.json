@@ -1,0 +1,27 @@
+[
+  {
+    "id": "MAT_S235JR_FL5",
+    "name": "Flachstahl S235JR, 5 mm, walzblank mit Walzhaut",
+    "grade": "S235JR",
+    "densityKgPerM3": 7850,
+    "pricePerKg": 1.60,
+    "note": "Dichte 7850 kg/m³ ist der übliche Rechenwert für Stahl. Der Preis ist ein Spielwert."
+  },
+  {
+    "id": "MAT_WIRE_G3SI1_10",
+    "name": "MAG-Massivdraht G3Si1, Ø 1,0 mm",
+    "grade": "G3Si1",
+    "densityKgPerM3": 7850,
+    "pricePerKg": 4.50,
+    "note": "Preis ist ein Spielwert."
+  },
+  {
+    "id": "MAT_GAS_M21",
+    "name": "Schutzgas M21 (Ar + 18 % CO₂)",
+    "grade": "M21",
+    "densityKgPerM3": 0,
+    "pricePerKg": 0,
+    "pricePerLiter": 0.012,
+    "note": "Preis je Liter ist ein Spielwert."
+  }
+]

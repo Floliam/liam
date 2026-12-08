@@ -1,0 +1,79 @@
+[
+  {
+    "id": "CMP_BERGTAL",
+    "name": "Bergtal Kommunaltechnik GmbH",
+    "logoText": "BKT",
+    "address": "Gewerbestraße 14, 6162 Talbruck",
+    "contact": "Ing. Verena Mayrhofer",
+    "phone": "05 12 / 48 31-0",
+    "sector": "Kommunalfahrzeuge, Winterdienstgeräte",
+    "description": "Rüstet Kommunalfahrzeuge mit Streuern, Schneepflügen und Geräteträgern aus. Vergibt kleine Schweiß- und Halterungsarbeiten an regionale Betriebe.",
+    "possibleJobs": ["Halterungen", "Geräteträger", "Pflugreparaturen"]
+  },
+  {
+    "id": "CMP_AIGNER",
+    "name": "Aigner Landwirtschaft",
+    "logoText": "AL",
+    "address": "Oberhof 3, 6163 Wiesing am Bach",
+    "contact": "Markus Aigner",
+    "phone": "0664 / 218 44 07",
+    "sector": "Landwirtschaft",
+    "description": "Milchviehbetrieb mit eigenem Maschinenpark. Bringt Anhänger und Anbaugeräte zur Reparatur.",
+    "possibleJobs": ["Anhängerrahmen", "Anbaugeräte", "Korrosionsschutz"]
+  },
+  {
+    "id": "CMP_BERGER",
+    "name": "Berger Tiefbau",
+    "logoText": "BT",
+    "address": "Schottergrube 1, 6162 Talbruck",
+    "contact": "Thomas Berger",
+    "phone": "05 12 / 77 20 13",
+    "sector": "Bauunternehmen",
+    "description": "Tiefbaufirma mit Kipper- und Pritschenfahrzeugen. Benötigt Werkzeugkästen, Aufbauten und Reparaturen.",
+    "possibleJobs": ["Werkzeugkästen", "Pritschenaufbauten", "Kipperreparaturen"]
+  },
+  {
+    "id": "CMP_GRUBER",
+    "name": "Gruber Transporte",
+    "logoText": "GT",
+    "address": "Logistikpark 7, 6170 Zirlbach",
+    "contact": "Daniel Gruber",
+    "phone": "05 12 / 90 55 60",
+    "sector": "Spedition",
+    "description": "Regionale Spedition mit Sattelzügen und Wechselbrücken.",
+    "possibleJobs": ["Aufbaureparatur", "Ladungssicherung", "Unterfahrschutz"]
+  },
+  {
+    "id": "CMP_LEITNER",
+    "name": "Leitner Spezialtechnik",
+    "logoText": "LS",
+    "address": "Industriezeile 22, 6170 Zirlbach",
+    "contact": "Sandra Leitner",
+    "phone": "05 12 / 33 81 90",
+    "sector": "Spezialfahrzeugbau",
+    "description": "Entwickelt Sonderaufbauten in Kleinserie und sucht Partner für Einzelanfertigungen.",
+    "possibleJobs": ["Transportaufbauten", "Gestelle", "Sonderkonstruktionen"]
+  },
+  {
+    "id": "CMP_WIPPTAL",
+    "name": "Wipptaler Bauhof",
+    "logoText": "WB",
+    "address": "Bauhofweg 2, 6165 Wipptal",
+    "contact": "Josef Kranebitter",
+    "phone": "05 12 / 60 12 30",
+    "sector": "Kommunaler Bauhof",
+    "description": "Gemeindebauhof mit Kleintraktoren, Pritschenwagen und Winterdienst.",
+    "possibleJobs": ["Winterdienst", "Pritschenreparatur", "Anhänger"]
+  },
+  {
+    "id": "CMP_SCHOBER",
+    "name": "Schober Forsttechnik",
+    "logoText": "SF",
+    "address": "Holzplatz 5, 6166 Schönwald",
+    "contact": "Lukas Schober",
+    "phone": "0676 / 501 77 21",
+    "sector": "Forsttechnik",
+    "description": "Forstbetrieb mit Rückewagen und Seilwinden; Schutzgitter und Kranstützen werden oft beschädigt.",
+    "possibleJobs": ["Schutzgitter", "Rungen", "Kranstützen"]
+  }
+]

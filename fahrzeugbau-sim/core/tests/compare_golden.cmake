@@ -1,0 +1,8 @@
+execute_process(COMMAND ${GOLDEN} ${CSV} OUTPUT_FILE ${OUT} RESULT_VARIABLE rc)
+if(NOT rc EQUAL 0)
+  message(FATAL_ERROR "fzbcore_golden fehlgeschlagen (${rc})")
+endif()
+execute_process(COMMAND ${CMAKE_COMMAND} -E compare_files ${OUT} ${REF} RESULT_VARIABLE diff)
+if(NOT diff EQUAL 0)
+  message(FATAL_ERROR "Bewertung weicht von testdata/weld_golden.json ab. Aktuell: ${OUT}")
+endif()
