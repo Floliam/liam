@@ -111,6 +111,12 @@ class WebTest(unittest.TestCase):
         self.assertEqual(self.post("rueckgaengig", host="boese.example:47899"), {"http": 403})
         self.assertEqual(self.post("gibtsnicht"), {"http": 404})
 
+    def test_frage_ohne_blatt(self):
+        from aufgaben import frage_prompt
+        p = frage_prompt(None, "Wie erstelle ich ein Diagramm?")
+        self.assertIn("»Wie erstelle ich ein Diagramm?«", p)
+        self.assertNotIn("BLATTINHALT", p)
+
     def test_zweiter_start_belegt(self):
         self.assertIsNone(web.server_starten(DemoQuelle(), ScheinKI(), {"nur_erklaeren": False,
                           "abfrage_intervall_sek": 1}, com=False, port=self.PORT, browser=False))

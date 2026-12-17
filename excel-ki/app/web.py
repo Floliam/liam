@@ -174,8 +174,8 @@ class Steuerung:
 
     def fragen(self, daten: dict) -> None:
         text = str(daten.get("text", "")).strip()[:1000]
-        if not text or self.schnappschuss is None:
-            raise RuntimeError("Bitte eine Frage eingeben (und Excel offen haben).")
+        if not text:
+            raise RuntimeError("Bitte eine Frage eingeben.")
         s = self.schnappschuss
         self._im_hintergrund(lambda: self.ki.fragen(frage_prompt(s, text)), "antwort")
 
