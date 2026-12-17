@@ -10,6 +10,13 @@ STICK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(STICK, "app"))
 
 
+class Notiz:
+    Parent = types.SimpleNamespace(Address="$D$1")
+
+    def Text(self):
+        return "Wie hoch ist der Anteil?"
+
+
 class Bereich:
     Row, Column = 1, 1
     Formula = (("Aufgabe: Berechne die Summe von B2 bis B3", None), ("x", 5), ("y", "=B2*2"))
@@ -19,7 +26,7 @@ class Bereich:
 class Blatt:
     Name = "Tabelle1"
     UsedRange = Bereich()
-    Comments = []
+    Comments = [Notiz()]
     CommentsThreaded = []
 
 
@@ -33,8 +40,8 @@ class Mappe:
 
 
 class Auswahl:
-    def Address(self, *a):
-        return "A1"
+    # wie pywin32 mit spätem Binden: Address ist ein Text, kein Aufruf
+    Address = "$C$32"
 
 
 class App:
@@ -93,6 +100,8 @@ class ExcelLiveTest(unittest.TestCase):
         s = q.lesen()
         self.assertEqual(s["mappe"], "Hausübung.xlsx")
         self.assertEqual(s["zellen"]["B3"], {"wert": 10, "formel": "=B2*2"})
+        self.assertEqual(s["auswahl"], "C32")
+        self.assertEqual(s["notizen"], {"D1": "Wie hoch ist der Anteil?"})
         self.assertEqual(q.grund, "")
 
     def test_geschuetzte_ansicht(self):

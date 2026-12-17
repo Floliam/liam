@@ -59,6 +59,13 @@ RPC_E_CALL_REJECTED = -2147418111  # „Aufruf wurde vom Aufgerufenen abgelehnt�
 DATEIENDUNGEN = (".xlsx", ".xlsm", ".xlsb", ".xls", ".csv", ".ods")
 
 
+def _adresse(bereich) -> str:
+    """Zelladresse ohne $ (z. B. "C32").
+    Achtung: Bei pywin32 (spätes Binden) ist .Address ein fertiger Text wie "$C$32" –
+    ein Aufruf .Address(False, False) scheitert mit „'str' object is not callable“."""
+    return str(bereich.Address).replace("$", "")
+
+
 def _hresult(e: Exception):
     code = getattr(e, "hresult", None)
     if code is None and getattr(e, "args", None) and isinstance(e.args[0], int):
@@ -172,7 +179,7 @@ class ExcelLive:
             start_z, start_s = bereich.Row, bereich.Column
             formeln = _als_2d(bereich.Formula)
             werte = _als_2d(bereich.Value2)
-            auswahl = self.app.Selection.Address(False, False)
+            auswahl = _adresse(self.app.Selection)
         except Exception as e:
             if _hresult(e) == RPC_E_CALL_REJECTED or "abgelehnt" in str(e) or "rejected" in str(e):
                 self.grund = "Excel ist beschäftigt – z. B. steht der Cursor in einer Zelle. Mit Enter verlassen."
@@ -200,12 +207,12 @@ class ExcelLive:
         notizen = {}
         try:
             for k in blatt.Comments:  # klassische Notizen
-                notizen[k.Parent.Address(False, False)] = k.Text()
+                notizen[_adresse(k.Parent)] = k.Text()
         except Exception:
             pass
         try:
             for k in blatt.CommentsThreaded:  # neue Kommentare (Excel 365)
-                notizen[k.Parent.Address(False, False)] = k.Text()
+                notizen[_adresse(k.Parent)] = k.Text()
         except Exception:
             pass
 
