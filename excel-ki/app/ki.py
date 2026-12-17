@@ -105,7 +105,7 @@ class LokaleKI:
         except Exception:
             pass  # Fehler wird beim ersten echten Aufruf angezeigt
 
-    def starten(self, warte_sek: int = 300) -> None:
+    def starten(self, warte_sek: int = 900) -> None:
         with self._start_sperre:
             self._starten(warte_sek)
 
@@ -159,7 +159,7 @@ class LokaleKI:
             if self.bereit():
                 return
             time.sleep(1)
-        raise RuntimeError("Lokaler KI-Server ist nach 5 Minuten nicht bereit (sehr langsamer Stick?).")
+        raise RuntimeError("Die KI ist nach 15 Minuten noch nicht geladen – sehr langsamer Stick? Blauen USB-3-Anschluss verwenden.")
 
     def beenden(self) -> None:
         if self.prozess and self.prozess.poll() is None:
