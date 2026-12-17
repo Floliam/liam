@@ -66,9 +66,17 @@ class Steuerung:
 
     # --- Excel-Thread ---------------------------------------------------------
     def excel_schleife(self) -> None:
+        try:
+            self._excel_schleife()
+        except BaseException as e:  # sonst bliebe nur stumm „Warte auf Excel …“ stehen
+            self.setzen(status=f"Fehler im Excel-Teil, bitte Beenden und neu starten: {type(e).__name__}: {e}")
+            raise
+
+    def _excel_schleife(self) -> None:
         if self.com:
             import pythoncom
             pythoncom.CoInitialize()
+        self.setzen(status="Suche Excel …")
         naechste = 0.0
         while self.laeuft:
             try:
