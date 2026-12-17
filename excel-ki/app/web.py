@@ -307,7 +307,10 @@ def handler_bauen(st: Steuerung, token: str, port: int):
             except Exception as e:
                 self._json(200, {"ok": False, "fehler": str(e)})
             if name == "beenden":
-                threading.Thread(target=self.server.shutdown, daemon=True).start()
+                def stopp(srv=self.server):
+                    srv.shutdown()
+                    srv.server_close()  # Port sofort freigeben (für eine neue Version)
+                threading.Thread(target=stopp, daemon=True).start()
 
     return Handler
 

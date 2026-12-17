@@ -132,5 +132,27 @@ class WebTest(unittest.TestCase):
                           "abfrage_intervall_sek": 1}, com=False, port=self.PORT, browser=False))
 
 
+class AlteVersionAbloesen(unittest.TestCase):
+    """start.bat einer neuen Version beendet eine im Hintergrund weiterlaufende alte Version."""
+
+    def test_alte_version_wird_beendet(self):
+        from unittest import mock
+        import main
+        port = 47898
+        with mock.patch.object(web, "programm_version", return_value="2026-12-17.4"):
+            server, st = web.server_starten(DemoQuelle(), ScheinKI(), {"nur_erklaeren": False,
+                                            "abfrage_intervall_sek": 1}, com=False, port=port, browser=False)
+        self.assertTrue(main.alte_version_beenden(port))
+        self.assertFalse(st.laeuft)
+        # gleiche Version läuft → nicht beenden, nur Fenster öffnen
+        server2, st2 = web.server_starten(DemoQuelle(), ScheinKI(), {"nur_erklaeren": False,
+                                          "abfrage_intervall_sek": 1}, com=False, port=port, browser=False)
+        try:
+            self.assertFalse(main.alte_version_beenden(port))
+            self.assertTrue(st2.laeuft)
+        finally:
+            st2.beenden()
+            server2.shutdown()
+
 if __name__ == "__main__":
     unittest.main()

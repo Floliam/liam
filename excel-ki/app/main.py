@@ -69,6 +69,34 @@ def pruefen(quelle, ki):
     return 0
 
 
+def alte_version_beenden(port: int) -> bool:
+    """Läuft im Hintergrund noch eine ANDERE Version (Fenster nur mit X geschlossen),
+    wird sie beendet. True = beendet, Port ist frei."""
+    import re
+    import urllib.request
+    basis = f"http://127.0.0.1:{port}"
+    try:
+        with urllib.request.urlopen(basis + "/api/zustand", timeout=3) as r:
+            laufend = json.load(r).get("programm", "alt")
+        if laufend == web.programm_version():
+            return False
+        with urllib.request.urlopen(basis + "/", timeout=3) as r:
+            token = re.search(r'const TOKEN = "([^"]+)"', r.read().decode("utf-8")).group(1)
+        anfrage = urllib.request.Request(basis + "/api/beenden", data=b"{}", method="POST",
+                                         headers={"Content-Type": "application/json", "X-Token": token})
+        urllib.request.urlopen(anfrage, timeout=5).read()
+    except Exception:
+        return False
+    for _ in range(40):  # bis zu 20 s warten, bis die alte Version weg ist
+        time.sleep(0.5)
+        try:
+            urllib.request.urlopen(basis + "/api/zustand", timeout=1)
+        except Exception:
+            time.sleep(1.5)  # KI-Server der alten Version Zeit zum Beenden geben
+            return True
+    return False
+
+
 def main():
     p = argparse.ArgumentParser(description="Excel-KI vom USB-Stick")
     p.add_argument("--demo", nargs="?", const="", default=None, metavar="DATEI.xlsx",
@@ -88,8 +116,11 @@ def main():
         sys.exit(pruefen(quelle, ki))
 
     gestartet = web.server_starten(quelle, ki, cfg, com, args.port, browser=not args.kein_fenster)
+    if gestartet is None and alte_version_beenden(args.port):
+        # Eine ältere Excel-KI lief noch im Hintergrund – sie wurde beendet, jetzt die neue starten
+        gestartet = web.server_starten(quelle, ki, cfg, com, args.port, browser=not args.kein_fenster)
     if gestartet is None:
-        # Läuft schon (z. B. start.bat doppelt geklickt) → nur das Fenster wieder öffnen
+        # Dieselbe Version läuft schon (z. B. start.bat doppelt geklickt) → nur das Fenster öffnen
         web.fenster_oeffnen(f"http://127.0.0.1:{args.port}/")
         return
     _, steuerung = gestartet
