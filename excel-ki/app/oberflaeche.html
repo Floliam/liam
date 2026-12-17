@@ -127,7 +127,7 @@ function zeigeHinweis(t, fehler) {
 }
 
 function zeichnen(z) {
-  text($("ki"), "· KI: " + z.ki + (z.nur_erklaeren ? " · nur erklären" : ""));
+  text($("ki"), "· KI: " + z.ki + (z.nur_erklaeren ? " · nur erklären" : "") + " · Version " + z.programm);
   text($("status"), z.status); $("status").className = z.beschaeftigt ? "denkt" : "";
   if (z.beschaeftigt) zeigeHinweis("KI denkt nach … (lokal 10–60 s, beim ersten Mal länger)", false);
   else if (z.fehler) zeigeHinweis(z.fehler, true);

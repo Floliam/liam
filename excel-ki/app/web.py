@@ -30,6 +30,14 @@ HIER = os.path.dirname(os.path.abspath(__file__))
 PORT = 47811
 
 
+def programm_version() -> str:
+    try:
+        with open(os.path.join(os.path.dirname(HIER), "VERSION.txt"), encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return "?"
+
+
 def piepen() -> None:
     try:
         import winsound
@@ -49,7 +57,7 @@ class Steuerung:
         self.schon_gefragt: set[str] = set()
         self.verlauf: list[int] = []  # Anzahl Zellen je Eintragung (für Rückgängig)
         self.z = {
-            "version": 0, "ki": ki.name, "nur_erklaeren": bool(cfg["nur_erklaeren"]),
+            "version": 0, "ki": ki.name, "programm": programm_version(), "nur_erklaeren": bool(cfg["nur_erklaeren"]),
             "status": "Warte auf Excel …", "nachfrage": None, "aufgaben": [],
             "antwort": "", "fehler": "", "beschaeftigt": False, "meldung": "",
         }

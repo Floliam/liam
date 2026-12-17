@@ -43,6 +43,10 @@ def quelle_erzeugen(args, cfg):
 
 
 def pruefen(quelle, ki):
+    print(f"Excel-KI Version {web.programm_version()}")
+    modell = os.path.join(STICK, "modelle", "modell.gguf")
+    if os.path.exists(modell):
+        print(f"KI-Modell: modelle/modell.gguf ({os.path.getsize(modell)/1e9:.2f} GB)")
     print("1) Excel lesen …")
     s = quelle.lesen()
     if s is None:
