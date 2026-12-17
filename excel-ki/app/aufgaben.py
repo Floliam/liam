@@ -123,6 +123,12 @@ def kandidaten(s: Schnappschuss) -> list[tuple[str, str]]:
     for adr, t in s["notizen"].items():
         if t and t.strip():
             gefunden.append((adr, "Notiz: " + t.strip()))
+    for adr, t in s.get("textfelder", {}).items():
+        # Textfeld mit mehreren nummerierten Aufgaben: jede Zeile einzeln zeigen
+        zeilen = [z.strip() for z in t.splitlines() if len(z.split()) >= 3]
+        for z in zeilen or [t.strip()]:
+            if "?" in z or SIGNALWOERTER.search(z) or re.match(r"^\d+[.)]", z):
+                gefunden.append((adr, z))
     return gefunden
 
 
@@ -149,6 +155,11 @@ def blatt_als_text(s: Schnappschuss) -> str:
     if s["notizen"]:
         zeilen.append("")
         zeilen += [f"Notiz in {a}: {t}" for a, t in s["notizen"].items()]
+    for a, t in s.get("textfelder", {}).items():
+        zeilen += ["", f"Textfeld bei {a}:", t]
+    for d in s.get("diagramme", []):
+        zeilen += ["", f"Vorhandenes Diagramm „{d['name']}“ bei {d['bei']}: {d['typ']}, "
+                       f"Titel „{d['titel'] or '(kein Titel)'}“, Breite {d['breite_cm']} cm, Höhe {d['hoehe_cm']} cm"]
     if s.get("abgeschnitten"):
         zeilen.append("(Blatt ist groß – nur ein Teil der Zellen wird gezeigt.)")
     return "\n".join(zeilen)

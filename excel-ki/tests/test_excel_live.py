@@ -23,10 +23,36 @@ class Bereich:
     Value2 = (("Aufgabe: Berechne die Summe von B2 bis B3", None), ("x", 5), ("y", 10))
 
 
+class Textfeld:
+    TopLeftCell = types.SimpleNamespace(Address="$H$4")
+    TextFrame2 = types.SimpleNamespace(TextRange=types.SimpleNamespace(
+        Text="1) Erstelle ein Säulendiagramm welches die Bevölkerung pro Land zeigt.\r"
+             "2) Ändere die Höhe auf 8cm und Breite auf 18cm."))
+    HasChart = False
+
+
+class DiagrammForm:
+    Name = "Diagramm 1"
+    TopLeftCell = types.SimpleNamespace(Address="$H$22")
+    HasChart = True
+    Width, Height = 18 * 72 / 2.54, 8 * 72 / 2.54
+    Chart = types.SimpleNamespace(ChartType=51, HasTitle=True,
+                                  ChartTitle=types.SimpleNamespace(Text="Bevölkerung 2018 [Mio.]"))
+
+    @property
+    def TextFrame2(self):
+        raise Exception("Diagramm hat kein Textfeld")
+
+    @property
+    def TextFrame(self):
+        raise Exception("Diagramm hat kein Textfeld")
+
+
 class Blatt:
     Name = "Tabelle1"
     UsedRange = Bereich()
     Comments = [Notiz()]
+    Shapes = [Textfeld(), DiagrammForm()]
     CommentsThreaded = []
 
 
@@ -102,6 +128,14 @@ class ExcelLiveTest(unittest.TestCase):
         self.assertEqual(s["zellen"]["B3"], {"wert": 10, "formel": "=B2*2"})
         self.assertEqual(s["auswahl"], "C32")
         self.assertEqual(s["notizen"], {"D1": "Wie hoch ist der Anteil?"})
+        self.assertIn("2) Ändere die Höhe", s["textfelder"]["H4 (Textfeld)"])
+        self.assertEqual(s["diagramme"], [{"name": "Diagramm 1", "bei": "H22", "typ": "Säulen (gruppiert)",
+                                           "titel": "Bevölkerung 2018 [Mio.]", "breite_cm": 18.0, "hoehe_cm": 8.0}])
+        # Aufgaben im Textfeld werden einzeln erkannt, Diagramm landet im Text für die KI
+        from aufgaben import blatt_als_text, kandidaten
+        k = [t for a, t in kandidaten(s) if a == "H4 (Textfeld)"]
+        self.assertEqual(len(k), 2)
+        self.assertIn("Breite 18.0 cm, Höhe 8.0 cm", blatt_als_text(s))
         self.assertEqual(q.grund, "")
 
     def test_geschuetzte_ansicht(self):

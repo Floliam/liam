@@ -42,7 +42,8 @@ class Schnappschuss(dict):
 
     def fingerabdruck(self) -> str:
         roh = json.dumps(
-            [self.get("mappe"), self.get("blatt"), self.get("zellen"), self.get("notizen")],
+            [self.get("mappe"), self.get("blatt"), self.get("zellen"), self.get("notizen"),
+             self.get("textfelder"), self.get("diagramme")],
             sort_keys=True, default=str, ensure_ascii=False,
         )
         return hashlib.sha1(roh.encode("utf-8")).hexdigest()
@@ -71,6 +72,50 @@ def _hresult(e: Exception):
     if code is None and getattr(e, "args", None) and isinstance(e.args[0], int):
         code = e.args[0]
     return code
+
+
+DIAGRAMMTYPEN = {51: "Säulen (gruppiert)", 52: "Säulen (gestapelt)", 57: "Balken (gruppiert)",
+                 4: "Linie", 65: "Linie mit Punkten", 5: "Kreis", -4120: "Ring", 1: "Fläche",
+                 -4169: "Punkt (XY)", -4111: "Verbund"}
+PT_PRO_CM = 72 / 2.54
+
+
+def _formen_lesen(blatt) -> tuple[dict, list]:
+    """Textfelder (oft stehen dort die Aufgaben!) und Diagramme auf dem Blatt."""
+    textfelder, diagramme = {}, []
+    try:
+        formen = list(blatt.Shapes)
+    except Exception:
+        return textfelder, diagramme
+    for f in formen[:50]:
+        try:
+            ort = _adresse(f.TopLeftCell)
+        except Exception:
+            ort = "?"
+        text = ""
+        try:
+            text = f.TextFrame2.TextRange.Text
+        except Exception:
+            try:
+                text = f.TextFrame.Characters().Text
+            except Exception:
+                pass
+        if text and str(text).strip():
+            schluessel = f"{ort} (Textfeld)"
+            textfelder[schluessel] = str(text).replace("\r", "\n").strip()[:3000]
+        try:
+            if f.HasChart:
+                d = f.Chart
+                titel = d.ChartTitle.Text if d.HasTitle else ""
+                diagramme.append({
+                    "name": f.Name, "bei": ort,
+                    "typ": DIAGRAMMTYPEN.get(d.ChartType, f"Typ {d.ChartType}"),
+                    "titel": titel,
+                    "breite_cm": round(f.Width / PT_PRO_CM, 1), "hoehe_cm": round(f.Height / PT_PRO_CM, 1),
+                })
+        except Exception:
+            pass
+    return textfelder, diagramme
 
 
 class ExcelLive:
@@ -216,9 +261,11 @@ class ExcelLive:
         except Exception:
             pass
 
+        textfelder, diagramme = _formen_lesen(blatt)
         return Schnappschuss(
             mappe=mappe.Name, blatt=blatt.Name, auswahl=auswahl,
-            zellen=zellen, notizen=notizen, abgeschnitten=abgeschnitten,
+            zellen=zellen, notizen=notizen, textfelder=textfelder, diagramme=diagramme,
+            abgeschnitten=abgeschnitten,
         )
 
     def _zelle(self, blatt: str, adresse: str):

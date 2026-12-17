@@ -47,3 +47,22 @@ ZUFALLSBEREICH→RANDBETWEEN, WAHL→CHOOSE, ERSTERWERT→SWITCH.
 - #DIV/0! → Division durch 0; #NV → Suchwert nicht gefunden; #WERT! → falscher Datentyp;
   #BEZUG! → gelöschter Bezug; #NAME? → Funktionsname falsch geschrieben.
 - Text, der wie eine Zahl aussieht (linksbündig), wird von SUMME ignoriert.
+
+## Diagramme (Anleitungen mit deutschen Menünamen, Excel 2016–365)
+Diagramme kann das Programm nicht selbst zeichnen: solche Aufgaben sind immer "nur_erklaerung",
+mit genauen Klickschritten.
+- Erstellen: Daten markieren (Beschriftungen + Werte, mit Strg weitere Spalten) → Einfügen →
+  Diagramme → Säule → „2D-Säule gruppiert“. Verbunddiagramm: Einfügen → Verbund.
+- Diagramm anklicken → rechts daneben „+“ (Diagrammelemente): Achsen, Achsentitel, Diagrammtitel,
+  Datenbeschriftungen, Gitternetzlinien (Primär Hauptgitternetz / Hilfsgitternetz), Legende.
+- Achse formatieren: Rechtsklick auf die Achse → „Achse formatieren“ → Achsenoptionen:
+  „Anzeigeeinheiten“ (z. B. Millionen), „Beschriftungen“ → Beschriftungsposition „Ohne“.
+- Säulenbreite: Rechtsklick auf eine Säule → „Datenreihen formatieren“ → „Abstandsbreite“ (in %).
+- Rahmen/Füllung: Rechtsklick auf den Diagrammbereich → „Diagrammbereich formatieren“ →
+  Füllung „Keine Füllung“, Rahmen „Keine Linie“ (= durchsichtig).
+- Größe: Diagramm anklicken → Register „Format“ → ganz rechts Höhe und Breite in cm.
+- Eigenschaften: „Diagrammbereich formatieren“ → Größe und Eigenschaften → Eigenschaften →
+  „Von Zellposition und -größe unabhängig“.
+- Am Raster ausrichten: beim Verschieben/Ziehen die Alt-Taste gedrückt halten.
+- Umbenennen: Alt+F10 öffnet den Auswahlbereich → Namen doppelklicken.
+- Diagrammtitel ändern: Titel anklicken und Text überschreiben.
