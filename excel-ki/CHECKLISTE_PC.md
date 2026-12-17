@@ -1,11 +1,14 @@
 # Checkliste am PC (großes Modell: Qwen2.5-7B)
 
 ## A. Einrichtung (einmalig, PC mit Internet)
-- [ ] Stick mit mindestens 8 GB, am besten USB 3, als **exFAT** formatieren:
-      im Explorer Rechtsklick auf den Stick → Formatieren → Dateisystem „exFAT“
-- [ ] Ordner `excel-ki` auf den Stick kopieren
-- [ ] **`EINRICHTEN.bat`** doppelklicken und warten, bis grün **„FERTIG“** erscheint (10–40 Min.)
-- [ ] Kontrolle: `modelle\modell.gguf` ist ~4,7 GB groß, und `python\python.exe` existiert
+- [ ] Stick (mind. 8 GB, am besten USB 3) als **exFAT** formatieren:
+      Explorer → Rechtsklick auf den Stick → Formatieren → Dateisystem „exFAT“ → Starten
+- [ ] ZIP auf dem **PC** speichern (z. B. Downloads), Rechtsklick → „Alle extrahieren“
+- [ ] Im entpackten Ordner (dort, wo `start.bat` liegt) **`AUF_STICK_INSTALLIEREN.bat`** doppelklicken
+      (bei „Herausgeber unbekannt“ → Ausführen; bei „Computer wurde geschützt“ → Weitere Informationen → Trotzdem ausführen)
+- [ ] Es öffnet sich von selbst `EINRICHTEN.bat` → warten, bis grün **„FERTIG“** erscheint (10–40 Min.)
+- [ ] Kontrolle auf dem Stick in `excel-ki`: `VERSION.txt`, `python\python.exe`, `llama\llama-server.exe`,
+      `modelle\modell.gguf` (~4,7 GB) – und **kein** weiterer Ordner `excel-ki` darin
 
 ## B. Test (am Ziel-PC, Internet nicht nötig)
 - [ ] Im Task-Manager unter Leistung → Arbeitsspeicher nachsehen: mindestens ~8 GB „Verfügbar“
