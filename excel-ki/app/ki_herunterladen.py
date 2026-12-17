@@ -1,6 +1,6 @@
 """Lädt die lokale KI auf den Stick: llama.cpp (Programm) + ein Sprachmodell (GGUF).
 
-Einmal an einem PC MIT Internet ausführen (ki_herunterladen.bat). Danach läuft
+Einmal an einem PC MIT Internet ausführen (über EINRICHTEN.bat). Danach läuft
 alles offline vom Stick.
 
 Die genauen Dateinamen werden zur Laufzeit über die öffentlichen Schnittstellen von
@@ -11,8 +11,10 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import sys
+import urllib.error
 import urllib.request
 import zipfile
 
@@ -21,10 +23,17 @@ STICK = os.path.dirname(HIER)
 CONFIG = os.path.join(STICK, "config.json")
 KENNUNG = {"User-Agent": "excel-ki-setup"}
 
+# Beide Modelle können Bilder lesen (Bild-Teil = "mmproj"-Datei). Mehrere Quellen, falls eine
+# gesperrt (Anmeldung nötig) oder umbenannt ist – genommen wird die erste, die passt.
 MODELLE = {
-    "1": ("bartowski/Qwen2.5-7B-Instruct-GGUF", "~4,7 GB, braucht ~8 GB freien RAM – beste Qualität (empfohlen)"),
-    "2": ("bartowski/Qwen2.5-3B-Instruct-GGUF", "~2 GB, für schwache PCs mit 4–8 GB RAM – schneller, schwächer"),
+    "schnell": {"name": "Gemma 3 4B", "ca_gb": 3.4, "datei": "klein.gguf", "mmproj": "klein-mmproj.gguf",
+                "quellen": ["ggml-org/gemma-3-4b-it-GGUF", "bartowski/google_gemma-3-4b-it-GGUF",
+                            "unsloth/gemma-3-4b-it-GGUF"]},
+    "gruendlich": {"name": "Gemma 3 12B", "ca_gb": 8.3, "datei": "gross.gguf", "mmproj": "gross-mmproj.gguf",
+                   "quellen": ["ggml-org/gemma-3-12b-it-GGUF", "bartowski/google_gemma-3-12b-it-GGUF",
+                               "unsloth/gemma-3-12b-it-GGUF"]},
 }
+ALTES_MODELL = "modell.gguf"  # früher Qwen2.5-7B (ohne Bilder) – wird bei Platzmangel gelöscht
 
 
 def json_holen(url: str):
@@ -111,43 +120,93 @@ def llama_laden() -> None:
     raise SystemExit("Im ZIP war keine llama-server.exe – bitte von Hand prüfen.")
 
 
-def modell_laden(wahl: str | None = None) -> None:
-    ziel = os.path.join(STICK, "modelle", "modell.gguf")
-    if os.path.exists(ziel):
-        print(f"Modell ist schon da: {ziel} ({os.path.getsize(ziel)/1e9:.1f} GB)")
-        return
-    if wahl is None:
-        print("\nWelches Modell?")
-        for k, (repo, info) in MODELLE.items():
-            print(f"  {k}) {repo.split('/')[1]}  –  {info}")
-        print("  oder eigenes Hugging-Face-Repo eingeben (z. B. name/xyz-GGUF)")
-        wahl = input("Auswahl [1]: ").strip() or "1"
-    repo = MODELLE[wahl][0] if wahl in MODELLE else wahl
-    info = json_holen(f"https://huggingface.co/api/models/{repo}")
-    dateien = [s["rfilename"] for s in info.get("siblings", [])]
-    # Einzeldatei in Q4_K_M (gutes Verhältnis Größe/Qualität), keine aufgeteilten Teile
-    kandidaten = [d for d in dateien if d.lower().endswith("q4_k_m.gguf") and "-of-" not in d]
-    if not kandidaten:
-        raise SystemExit(f"Keine einzelne Q4_K_M-GGUF-Datei in {repo} gefunden.\nVorhanden: {dateien}")
-    datei = kandidaten[0]
-    lizenz = (info.get("cardData") or {}).get("license", "siehe Modellkarte")
-    print(f"  {repo}/{datei}   Lizenz: {lizenz}")
-    laden(f"https://huggingface.co/{repo}/resolve/main/{datei}", ziel)
-    config_setzen(modell_datei="modelle/modell.gguf")
-    print("  OK: modelle/modell.gguf")
+def dateien_waehlen(info: dict) -> tuple[str, str] | None:
+    """(Modelldatei Q4_K_M, Bild-Datei mmproj) aus einem Hugging-Face-Repo – oder None."""
+    dateien = [x["rfilename"] for x in info.get("siblings", [])]
+    modell = [d for d in dateien if d.lower().endswith("q4_k_m.gguf") and "mmproj" not in d.lower()
+              and "-of-" not in d]
+    mmproj = [d for d in dateien if "mmproj" in d.lower() and d.lower().endswith(".gguf")]
+    # f16 bevorzugt (nicht bf16 – das verwechselt ein einfacher Textvergleich leicht)
+    mmproj.sort(key=lambda d: (0 if re.search(r"(?<!b)f16", d.lower()) else 1, d))
+    if not modell or not mmproj:
+        return None
+    return modell[0], mmproj[0]
+
+
+def platz_schaffen(benoetigt_gb: float) -> None:
+    ordner = os.path.join(STICK, "modelle")
+    frei = shutil.disk_usage(ordner).free / 1e9
+    alt = os.path.join(ordner, ALTES_MODELL)
+    if frei < benoetigt_gb + 0.3 and os.path.exists(alt):
+        os.remove(alt)
+        print(f"  Altes Modell ({ALTES_MODELL}, ohne Bilder) gelöscht, um Platz zu schaffen.")
+
+
+def modell_laden(mid: str) -> bool:
+    m = MODELLE[mid]
+    ordner = os.path.join(STICK, "modelle")
+    ziel, ziel_bild = os.path.join(ordner, m["datei"]), os.path.join(ordner, m["mmproj"])
+    print(f"\nModell „{mid}“: {m['name']} (ca. {m['ca_gb']} GB)")
+    if os.path.exists(ziel) and os.path.exists(ziel_bild):
+        print(f"  schon da ({os.path.getsize(ziel)/1e9:.1f} GB)")
+        return True
+    platz_schaffen(m["ca_gb"])
+    for repo in m["quellen"]:
+        try:
+            info = json_holen(f"https://huggingface.co/api/models/{repo}")
+        except Exception as e:
+            print(f"  {repo}: nicht erreichbar ({e})")
+            continue
+        if info.get("gated"):
+            print(f"  {repo}: braucht Anmeldung – nächste Quelle")
+            continue
+        gewaehlt = dateien_waehlen(info)
+        if not gewaehlt:
+            print(f"  {repo}: passende Dateien fehlen – nächste Quelle")
+            continue
+        datei, bild = gewaehlt
+        lizenz = (info.get("cardData") or {}).get("license", "siehe Modellkarte")
+        print(f"  Quelle: {repo}  (Lizenz: {lizenz})")
+        try:
+            if not os.path.exists(ziel_bild):
+                print(f"  Bild-Teil: {bild}")
+                laden(f"https://huggingface.co/{repo}/resolve/main/{bild}", ziel_bild)
+            if not os.path.exists(ziel):
+                print(f"  Modell: {datei}")
+                laden(f"https://huggingface.co/{repo}/resolve/main/{datei}", ziel)
+        except urllib.error.HTTPError as e:
+            print(f"  {repo}: Download abgelehnt ({e.code}) – nächste Quelle")
+            continue
+        print(f"  OK: modelle/{m['datei']} + modelle/{m['mmproj']}")
+        return True
+    print(f"  FEHLER: {m['name']} konnte von keiner Quelle geladen werden.")
+    return False
 
 
 def main() -> None:
     import argparse
     p = argparse.ArgumentParser()
-    p.add_argument("--modell", help="1 = groß, 2 = klein, oder Hugging-Face-Repo; ohne = nachfragen")
+    p.add_argument("--modelle", default="schnell,gruendlich",
+                   help="welche Modelle laden, z. B. schnell,gruendlich (Standard: beide)")
+    p.add_argument("--modell", help=argparse.SUPPRESS)  # alte Aufrufe (EINRICHTEN.bat bis 17.8)
     args = p.parse_args()
+    gewuenscht = [x.strip() for x in args.modelle.split(",") if x.strip() in MODELLE]
     try:
         llama_laden()
-        modell_laden(args.modell)
+        ok = [mid for mid in gewuenscht if modell_laden(mid)]
+    except SystemExit as e:
+        # z. B. Stick voll: was schon da ist, bleibt nutzbar
+        print(f"\n{e}")
+        ok = [mid for mid in MODELLE if os.path.exists(os.path.join(STICK, "modelle", MODELLE[mid]["datei"]))
+              and os.path.exists(os.path.join(STICK, "modelle", MODELLE[mid]["mmproj"]))]
     except OSError as e:
         sys.exit(f"Download fehlgeschlagen: {e}\nInternet da? Firmen-/Schulnetz blockiert evtl. GitHub/Hugging Face.")
-    print("\nFertig. Jetzt demo.bat starten (beim ersten Mal dauert das Laden des Modells etwas).")
+    if not ok:
+        sys.exit("Kein KI-Modell geladen. EINRICHTEN.bat nochmal starten (Download wird fortgesetzt).")
+    fehlt = [MODELLE[m]["name"] for m in gewuenscht if m not in ok]
+    if fehlt:
+        print(f"\nHINWEIS: Nicht geladen: {', '.join(fehlt)}. Die anderen Modelle funktionieren trotzdem.")
+    print("\nFertig. Zum Testen demo.bat starten (beim ersten Mal dauert das Laden des Modells etwas).")
 
 
 if __name__ == "__main__":

@@ -129,11 +129,12 @@ class DeutscheFormeln(unittest.TestCase):
 class Herunterladen(unittest.TestCase):
     """Download-Logik mit nachgebildeten GitHub/Hugging-Face-Antworten (ohne Internet)."""
 
-    def test_dateiauswahl_und_config(self):
+    def test_llama_und_beide_gemma_modelle(self):
         import io
         import shutil
         import tempfile
         import zipfile
+        from collections import namedtuple
         from unittest import mock
         import ki_herunterladen as k
 
@@ -142,6 +143,8 @@ class Herunterladen(unittest.TestCase):
             os.makedirs(os.path.join(tmp, "llama"))
             os.makedirs(os.path.join(tmp, "modelle"))
             shutil.copy(os.path.join(STICK, "config.json"), tmp)
+            with open(os.path.join(tmp, "modelle", "modell.gguf"), "wb") as f:
+                f.write(b"altes qwen")  # soll bei Platzmangel weichen
             puffer = io.BytesIO()
             with zipfile.ZipFile(puffer, "w") as z:
                 z.writestr("build/bin/llama-server.exe", b"exe")
@@ -156,10 +159,14 @@ class Herunterladen(unittest.TestCase):
                                 {"name": "llama-b13045-bin-win-cuda-12.4-x64.zip", "browser_download_url": "u4"},
                                 {"name": "llama-b13045-bin-win-cpu-x64.zip", "browser_download_url": "u2"},
                                 {"name": "llama-b13045-bin-ubuntu-x64.tar.gz", "browser_download_url": "u3"}]}]
-                return {"cardData": {"license": "apache-2.0"}, "siblings": [
-                    {"rfilename": "Modell-Q8_0.gguf"},
-                    {"rfilename": "Modell-Q4_K_M-00001-of-00002.gguf"},
-                    {"rfilename": "Modell-Q4_K_M.gguf"}]}
+                if "ggml-org/gemma-3-12b" in url:
+                    return {"gated": "auto", "siblings": []}  # gesperrt → nächste Quelle
+                return {"gated": False, "cardData": {"license": "gemma"}, "siblings": [
+                    {"rfilename": "modell-Q8_0.gguf"},
+                    {"rfilename": "modell-Q4_K_M-00001-of-00002.gguf"},
+                    {"rfilename": "mmproj-modell-bf16.gguf"},
+                    {"rfilename": "mmproj-modell-f16.gguf"},
+                    {"rfilename": "modell-Q4_K_M.gguf"}]}
 
             geladen = []
 
@@ -168,19 +175,68 @@ class Herunterladen(unittest.TestCase):
                 with open(ziel, "wb") as f:
                     f.write(puffer.getvalue() if ziel.endswith(".zip") else b"gguf")
 
+            Platz = namedtuple("Platz", "total used free")
             with mock.patch.multiple(k, STICK=tmp, CONFIG=os.path.join(tmp, "config.json"),
                                      json_holen=json_holen, laden=laden), \
-                    mock.patch("builtins.input", return_value=""), mock.patch("builtins.print"), \
-                    mock.patch("sys.argv", ["ki_herunterladen.py"]):
+                    mock.patch.object(k.shutil, "disk_usage", return_value=Platz(0, 0, 5e9)), \
+                    mock.patch("builtins.print"), mock.patch("sys.argv", ["ki_herunterladen.py"]):
                 k.main()
             self.assertEqual(geladen[0], "u2")
-            self.assertTrue(geladen[1].endswith("/resolve/main/Modell-Q4_K_M.gguf"))
+            self.assertIn("ggml-org/gemma-3-4b-it-GGUF/resolve/main/mmproj-modell-f16.gguf", geladen[1])
+            self.assertIn("ggml-org/gemma-3-4b-it-GGUF/resolve/main/modell-Q4_K_M.gguf", geladen[2])
+            self.assertIn("bartowski/google_gemma-3-12b-it-GGUF", geladen[3])  # Ausweichquelle
+            for name in ("klein.gguf", "klein-mmproj.gguf", "gross.gguf", "gross-mmproj.gguf"):
+                self.assertTrue(os.path.exists(os.path.join(tmp, "modelle", name)), name)
+            self.assertFalse(os.path.exists(os.path.join(tmp, "modelle", "modell.gguf")))
             with open(os.path.join(tmp, "config.json"), encoding="utf-8") as f:
-                cfg = json.load(f)
-            self.assertEqual(cfg["lokal"]["llama_server_exe"], "llama/build/bin/llama-server.exe")
-            self.assertEqual(cfg["ki_backend"], "lokal")
+                self.assertEqual(json.load(f)["lokal"]["llama_server_exe"], "llama/build/bin/llama-server.exe")
         finally:
             shutil.rmtree(tmp)
+
+
+class LokaleModelle(unittest.TestCase):
+    def test_auswahl_und_bildanfrage(self):
+        import tempfile
+        from unittest import mock
+        import ki
+
+        tmp = tempfile.mkdtemp()
+        os.makedirs(os.path.join(tmp, "modelle"))
+        for n in ("klein.gguf", "klein-mmproj.gguf", "modell.gguf"):
+            open(os.path.join(tmp, "modelle", n), "wb").close()
+        with open(os.path.join(STICK, "config.json"), encoding="utf-8") as f:
+            cfg = json.load(f)["lokal"]
+        with mock.patch.object(ki, "STICK", tmp):
+            k = ki.LokaleKI(cfg)
+            info = {m["id"]: m for m in k.modell_info()}
+            self.assertEqual(set(info), {"schnell", "alt"})  # „gründlich“ fehlt auf dem Stick
+            self.assertTrue(info["schnell"]["aktiv"] and info["schnell"]["bilder"])
+            self.assertFalse(info["alt"]["bilder"])
+
+            gesendet = {}
+
+            class Antwort:
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *a):
+                    return False
+
+                def read(self, *a):
+                    return json.dumps({"choices": [{"message": {"content": "1. Schritt"}}]}).encode()
+
+            def urlopen(req, timeout=None):
+                gesendet.update(json.loads(req.data))
+                return Antwort()
+
+            with mock.patch.object(k, "starten"), mock.patch.object(ki.urllib.request, "urlopen", urlopen):
+                self.assertEqual(k.bild_fragen("Erkläre", "data:image/jpeg;base64,AAAA"), "1. Schritt")
+            inhalt = gesendet["messages"][1]["content"]
+            self.assertEqual(inhalt[1], {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64,AAAA"}})
+
+            k.aktuell = "alt"
+            with self.assertRaises(RuntimeError):
+                k.bild_fragen("Erkläre", "data:image/jpeg;base64,AAAA")
 
 
 if __name__ == "__main__":

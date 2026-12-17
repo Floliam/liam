@@ -4,6 +4,19 @@
     "server_url": "http://127.0.0.1:8080",
     "server_automatisch_starten": true,
     "llama_server_exe": "llama/llama-server.exe",
+    "standard_modell": "schnell",
+    "modelle": {
+      "schnell": {
+        "name": "schnell (Gemma 3 4B)",
+        "datei": "modelle/klein.gguf",
+        "mmproj": "modelle/klein-mmproj.gguf"
+      },
+      "gruendlich": {
+        "name": "gründlich (Gemma 3 12B)",
+        "datei": "modelle/gross.gguf",
+        "mmproj": "modelle/gross-mmproj.gguf"
+      }
+    },
     "modell_datei": "modelle/modell.gguf",
     "kontext_tokens": 8192,
     "cpu_threads": 0

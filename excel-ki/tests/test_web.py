@@ -36,6 +36,10 @@ class ScheinKI:
     def fragen(self, prompt):
         return "Antwort auf: " + prompt.split("»")[1].split("«")[0]
 
+    def bild_fragen(self, prompt, bild):
+        assert "Schritt für Schritt" in prompt and bild.startswith("data:image/")
+        return "Auf dem Bild: Aufgabe 1 …"
+
     def beenden(self):
         pass
 
@@ -110,6 +114,12 @@ class WebTest(unittest.TestCase):
         self.assertEqual(self.post("rueckgaengig", token=""), {"http": 403})
         self.assertEqual(self.post("rueckgaengig", host="boese.example:47899"), {"http": 403})
         self.assertEqual(self.post("gibtsnicht"), {"http": 404})
+
+    def test_bild(self):
+        self.assertFalse(self.post("bild_fragen", {"bild": "javascript:alert(1)"})["ok"])
+        self.warten(lambda z: not z["beschaeftigt"])
+        self.assertTrue(self.post("bild_fragen", {"bild": "data:image/png;base64,iVBORw0KGgo=", "text": "Aufgabe 2?"})["ok"])
+        self.warten(lambda z: z["antwort"] == "Auf dem Bild: Aufgabe 1 …")
 
     def test_frage_ohne_blatt(self):
         from aufgaben import frage_prompt

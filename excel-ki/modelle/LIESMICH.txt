@@ -1,13 +1,13 @@
 Normalerweise erledigt das EINRICHTEN.bat automatisch.
 
-Von Hand (falls der Download blockiert ist):
-  1. Auf https://huggingface.co eines dieser Repos oeffnen, Reiter "Files":
-       bartowski/Qwen2.5-7B-Instruct-GGUF   (empfohlen, ~4,7 GB, ~8 GB freier RAM)
-       bartowski/Qwen2.5-3B-Instruct-GGUF   (klein, ~2 GB, ~4 GB freier RAM)
-  2. Die Datei laden, deren Name auf  Q4_K_M.gguf  endet.
-  3. Hier speichern und in  modell.gguf  umbenennen
-     (oder den Namen in config.json -> lokal -> modell_datei eintragen).
+Von Hand (falls der Download blockiert ist), auf https://huggingface.co :
+  "schnell":    Repo ggml-org/gemma-3-4b-it-GGUF   (oder bartowski/google_gemma-3-4b-it-GGUF)
+                - Datei, die auf  Q4_K_M.gguf  endet   ->  hier speichern als  klein.gguf
+                - Datei  mmproj-...-f16.gguf           ->  hier speichern als  klein-mmproj.gguf
+  "gruendlich": Repo ggml-org/gemma-3-12b-it-GGUF  (oder bartowski/google_gemma-3-12b-it-GGUF)
+                - Datei, die auf  Q4_K_M.gguf  endet   ->  gross.gguf
+                - Datei  mmproj-...-f16.gguf           ->  gross-mmproj.gguf
 
-Jedes andere Instruct-Modell im GGUF-Format funktioniert grundsaetzlich auch.
+Die mmproj-Datei ist der "Bild-Teil": ohne sie kann die KI keine Screenshots lesen.
 
 WICHTIG: USB-Stick mit exFAT oder NTFS formatieren. FAT32 erlaubt keine Dateien ueber 4 GB.

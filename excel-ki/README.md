@@ -15,7 +15,7 @@ Lösung ein.
    **`AUF_STICK_INSTALLIEREN.bat`** doppelklicken: Es kopiert alles richtig auf den Stick
    (auch als Update – Python und Modell bleiben erhalten) und startet Schritt 2 selbst.
 2. **`EINRICHTEN.bat`** auf dem Stick (läuft nach Schritt 1 automatisch, braucht Internet). Das lädt alles
-   Nötige auf den Stick, etwa 5 GB, und dauert 10–40 Minuten.
+   Nötige auf den Stick, etwa 12 GB, und dauert 20–60 Minuten.
 3. An jedem Windows-PC mit Excel: **`start.bat`** doppelklicken. Fertig.
 
 Schritt für Schritt mit Fehlerhilfe: **[CHECKLISTE_PC.md](CHECKLISTE_PC.md)**.
@@ -51,45 +51,51 @@ Die Antwort bezieht sich auf das offene Blatt.
 
 ## Die KI liegt komplett auf dem Stick
 
-Auf dem Ziel-PC muss **nichts installiert** sein: kein Python, keine KI, kein Claude.
-Alles kommt vom Stick:
+Auf dem Ziel-PC muss **nichts installiert** sein und er braucht **kein Internet**:
 
 | Teil | Was es ist | Größe |
 |---|---|---|
-| `python\` | portables Python (offizielles Python 3.13 als ZIP, ohne Installation) | ~60 MB |
-| `llama\` | llama.cpp – Programm, das ein KI-Modell auf der CPU laufen lässt, ohne Grafikkarte | ~50 MB |
-| `modelle\modell.gguf` | das KI-Modell selbst (Qwen2.5, kann Deutsch, Excel-Formeln und JSON) | 2–5 GB |
-| `app\excel_wissen.md` | Excel-Regeln + Funktionsnamen Deutsch↔Englisch, gehen bei jeder Anfrage mit | klein |
+| `python\` | portables Python 3.13 (offizielles ZIP von nuget.org, ohne Installation) | ~150 MB |
+| `llama\` | llama.cpp – lässt die KI auf dem Prozessor laufen, ohne Grafikkarte | ~50 MB |
+| `modelle\klein.gguf` + `klein-mmproj.gguf` | KI **„schnell“**: Gemma 3 4B, versteht Text **und Bilder** | ~3,4 GB |
+| `modelle\gross.gguf` + `gross-mmproj.gguf` | KI **„gründlich“**: Gemma 3 12B, versteht Text **und Bilder** | ~8,3 GB |
+| `app\excel_wissen.md` | Excel-Regeln, Funktionsnamen Deutsch↔Englisch, Diagramm-Anleitungen | klein |
 
-Das Modell hat sein Excel-Wissen aus dem Training: Funktionen, Formeln, Bezüge,
-typische Aufgaben. `excel_wissen.md` ergänzt die Regeln, und das Programm prüft jede
-Antwort. Schreibt das Modell eine Formel deutsch (`=SUMME(A1;A2)`), übersetzt das
-Programm sie vor dem Eintragen ins Englische (`=SUM(A1,A2)`). Excel zeigt sie danach
-wieder deutsch an.
+Oben im Fenster schaltest du zwischen **schnell** und **gründlich** um (es läuft immer nur
+eines, damit der Arbeitsspeicher reicht).
 
-**Was der Ziel-PC braucht:** Windows 10/11 64-bit, Excel für Windows und genug freien
-Arbeitsspeicher. Mit dem großen Modell (7 Mrd. Parameter) sind das ~8 GB, mit dem kleinen
-(3 Mrd.) ~4 GB. Internet braucht er **nicht**. Bei Firmen- oder Schul-PCs kann die
-IT-Richtlinie das Starten von Programmen vom USB-Stick verbieten. Das lässt sich nur
-vor Ort klären.
-
-**Welches Modell?** `EINRICHTEN.bat` lädt das große. Das kleine lässt sich mit
-`python\python.exe app\ki_herunterladen.py --modell 2` holen (vorher `modelle\modell.gguf` löschen).
-
-| | Qwen2.5-7B-Instruct (empfohlen) | Qwen2.5-3B-Instruct |
+| | schnell (Gemma 3 4B) | gründlich (Gemma 3 12B) |
 |---|---|---|
-| Datei | ~4,7 GB | ~2 GB |
-| freier RAM | ~8 GB | ~4 GB |
-| Antwortzeit je Analyse | ~20–60 s | ~10–25 s |
-| Qualität | löst Standardaufgaben meist richtig | öfter Fehler bei mehrstufigen Aufgaben |
-| Lizenz | Apache 2.0 | Qwen Research (nicht-kommerziell) – laut Modellkarte prüfen |
+| freier Arbeitsspeicher | ~4 GB | ~10 GB |
+| Antwortzeit (Richtwert, Büro-PC ohne Grafikkarte) | ~15–40 s | ~1–2 Min |
+| mit Screenshot | + ~30–60 s | + ~1–2 Min |
+| Qualität | gut bei Standardaufgaben | deutlich besser bei kniffligen Aufgaben |
 
-Die Zeiten sind Richtwerte für einen normalen Büro-PC. Beim **ersten** Start lädt das
-Modell zusätzlich 0,5–2 Minuten vom Stick in den Arbeitsspeicher. Danach geht es schneller.
+Beim **ersten** Start bzw. nach dem Umschalten lädt das Modell zusätzlich vom Stick in den
+Arbeitsspeicher (schnell ~20 s, gründlich bis ~2 Min). Für beide Modelle braucht der Stick
+ca. **12 GB** frei; reicht der Platz nicht, lädt `EINRICHTEN.bat` nur „schnell“.
+
+Schreibt die KI eine Formel deutsch (`=SUMME(A1;A2)`), übersetzt das Programm sie vor dem
+Eintragen ins Englische (`=SUM(A1,A2)`); Excel zeigt sie danach wieder deutsch an.
+
+**Was der Ziel-PC braucht:** Windows 10/11 64-bit, Excel für Windows, freien Arbeitsspeicher
+(siehe Tabelle). Bei Firmen- oder Uni-PCs kann eine IT-Richtlinie Programme vom USB-Stick
+sperren – das lässt sich nur vor Ort klären.
+
+## Screenshot erklären lassen
+
+Für Angaben, die als Bild, PDF oder auf einer Webseite vorliegen:
+
+1. Mit **Win + Umschalt + S** einen Bildschirmausschnitt aufnehmen (Aufgabe samt Angaben).
+2. Im Excel-KI-Fenster **Strg + V** drücken (oder ein Bild hineinziehen / „Bild auswählen …“).
+3. Optional eine Frage dazuschreiben („Wie löse ich Aufgabe 2?“) → **„Schritt für Schritt erklären“**.
+
+Die KI schreibt zuerst ab, was sie auf dem Bild erkennt, dann die Lösung Schritt für Schritt.
+Kleine Schrift oder unscharfe Fotos liest sie nicht immer fehlerfrei – dann sagt sie es.
+Ist zugleich ein Excel-Blatt offen, bekommt sie dessen Inhalt zusätzlich.
 
 *Optional, für später:* Mit `"ki_backend": "claude"` geht die Analyse über das Internet an
-Claude. Das ist besser und schneller, braucht aber Internet und einen kostenpflichtigen
-API-Schlüssel. Auf dem PC installiert werden muss auch dafür nichts.
+Claude (besser und schneller, braucht Internet und einen kostenpflichtigen API-Schlüssel).
 
 ## Ordner auf dem Stick
 
@@ -105,7 +111,7 @@ excel-ki\
 ├── app\               ← Programmcode + excel_wissen.md (Regeln & Funktionsnamen DE↔EN)
 ├── python\            ← portables Python  (kommt mit EINRICHTEN.bat)
 ├── llama\             ← llama-server.exe  (kommt mit EINRICHTEN.bat)
-└── modelle\           ← modell.gguf       (kommt mit EINRICHTEN.bat)
+└── modelle\           ← klein*.gguf, gross*.gguf (kommen mit EINRICHTEN.bat)
 ```
 
 ## Einrichtung (einmalig, an einem PC mit Internet)
@@ -118,8 +124,9 @@ excel-ki\
    2. Es lädt das offizielle Python 3.13 als ZIP von nuget.org, ohne Installation und ohne
       Registry-Einträge.
    3. Es installiert die Pakete `pywin32` (Excel-Zugriff) und `openpyxl` (Demo).
-   4. Es lädt die aktuelle llama.cpp-Version für Windows von GitHub und das Modell
-      Qwen2.5-7B von Hugging Face.
+   4. Es lädt die aktuelle llama.cpp-Version für Windows von GitHub und die Modelle
+      Gemma 3 4B („schnell“) und Gemma 3 12B („gründlich“) von Hugging Face. Ein älteres
+      Modell (`modelle\modell.gguf`, Qwen2.5) wird gelöscht, falls der Platz sonst nicht reicht.
 
    Bricht etwas ab, z. B. das Internet: Starte `EINRICHTEN.bat` einfach noch einmal.
    Fertiges wird übersprungen, und der Modell-Download macht dort weiter, wo er

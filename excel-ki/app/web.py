@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import os
 import queue
+import re
 import secrets
 import subprocess
 import threading
@@ -24,7 +25,7 @@ import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from aufgaben import analyse_prompt, antwort_lesen, frage_prompt, kandidaten
+from aufgaben import analyse_prompt, antwort_lesen, bild_prompt, frage_prompt, kandidaten
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 PORT = 47811
@@ -57,7 +58,8 @@ class Steuerung:
         self.schon_gefragt: set[str] = set()
         self.verlauf: list[int] = []  # Anzahl Zellen je Eintragung (für Rückgängig)
         self.z = {
-            "version": 0, "ki": ki.name, "programm": programm_version(), "nur_erklaeren": bool(cfg["nur_erklaeren"]),
+            "version": 0, "ki": ki.name, "programm": programm_version(),
+            "modelle": ki.modell_info() if hasattr(ki, "modell_info") else [], "nur_erklaeren": bool(cfg["nur_erklaeren"]),
             "status": "Warte auf Excel …", "nachfrage": None, "aufgaben": [],
             "antwort": "", "fehler": "", "beschaeftigt": False, "meldung": "",
         }
@@ -140,14 +142,16 @@ class Steuerung:
                 piepen()  # Hinweis, weil das Fenster oft hinter Excel liegt
 
     # --- Aktionen (aus dem HTTP-Server) ----------------------------------------
-    def _im_hintergrund(self, funktion, ergebnis_feld: str) -> None:
+    def _im_hintergrund(self, funktion, ergebnis_feld: str | None) -> None:
         if self.z["beschaeftigt"]:
             raise RuntimeError("Die KI arbeitet noch – bitte kurz warten.")
         self.setzen(beschaeftigt=True, fehler="", meldung="")
 
         def lauf():
             try:
-                self.setzen(**{ergebnis_feld: funktion(), "beschaeftigt": False})
+                ergebnis = funktion()
+                felder = {ergebnis_feld: ergebnis} if ergebnis_feld else {}
+                self.setzen(**felder, beschaeftigt=False)
             except Exception as e:
                 self.setzen(fehler=f"{type(e).__name__}: {e}", beschaeftigt=False)
 
@@ -178,6 +182,28 @@ class Steuerung:
             raise RuntimeError("Bitte eine Frage eingeben.")
         s = self.schnappschuss
         self._im_hintergrund(lambda: self.ki.fragen(frage_prompt(s, text)), "antwort")
+
+    def bild_fragen(self, daten: dict) -> None:
+        bild = str(daten.get("bild", ""))
+        if not re.match(r"^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$", bild):
+            raise RuntimeError("Kein gültiges Bild. Screenshot mit Win+Umschalt+S machen und hier mit Strg+V einfügen.")
+        if len(bild) > 12_000_000:
+            raise RuntimeError("Das Bild ist zu groß.")
+        text = str(daten.get("text", "")).strip()[:1000]
+        s = self.schnappschuss
+        self._im_hintergrund(lambda: self.ki.bild_fragen(bild_prompt(s, text), bild), "antwort")
+
+    def modell(self, daten: dict) -> None:
+        mid = str(daten.get("id", ""))
+
+        def wechseln():
+            self.ki.modell_wechseln(mid)
+            self.ki.starten()  # gleich laden, damit die nächste Frage schnell geht
+            self.setzen(modelle=self.ki.modell_info(), meldung="KI gewechselt: " +
+                        next((m["name"] for m in self.ki.modell_info() if m["aktiv"]), mid))
+
+        self.setzen(meldung="KI wird gewechselt und geladen … (gründlich: bis 2 Minuten)")
+        self._im_hintergrund(wechseln, None)
 
     def _aufgabe(self, daten: dict) -> dict:
         try:
@@ -236,7 +262,8 @@ def handler_bauen(st: Steuerung, token: str, port: int):
     erlaubte_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
     aktionen = {"analysieren": st.analysieren, "ablehnen": st.ablehnen, "fragen": st.fragen,
                 "vorschau": st.vorschau, "eintragen": st.eintragen,
-                "rueckgaengig": st.rueckgaengig, "beenden": st.beenden}
+                "rueckgaengig": st.rueckgaengig, "beenden": st.beenden,
+                "bild_fragen": st.bild_fragen, "modell": st.modell}
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *a):
@@ -272,7 +299,9 @@ def handler_bauen(st: Steuerung, token: str, port: int):
             if name not in aktionen:
                 return self._json(404, {"fehler": "unbekannte Aktion"})
             try:
-                laenge = min(int(self.headers.get("Content-Length") or 0), 100_000)
+                laenge = int(self.headers.get("Content-Length") or 0)
+                if laenge > 15_000_000:
+                    return self._json(413, {"fehler": "zu groß"})
                 daten = json.loads(self.rfile.read(laenge) or b"{}")
                 self._json(200, {"ok": True, "ergebnis": aktionen[name](daten)})
             except Exception as e:

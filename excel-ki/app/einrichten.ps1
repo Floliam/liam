@@ -30,9 +30,9 @@ try {
         if ($Vol.FileSystem -eq 'FAT32') {
             throw 'Der Stick ist mit FAT32 formatiert - das KI-Modell (4,7 GB) passt dort nicht hinein. Bitte den Stick als exFAT formatieren (Rechtsklick > Formatieren) und den Ordner neu kopieren.'
         }
-        $Modell = Join-Path $Stick 'modelle\modell.gguf'
-        if (-not (Test-Path $Modell) -and $Vol.SizeRemaining -lt 6GB) {
-            throw 'Zu wenig freier Platz: Es werden etwa 6 GB benoetigt.'
+        $Gross = Join-Path $Stick 'modelle\gross.gguf'
+        if (-not (Test-Path $Gross) -and $Vol.SizeRemaining -lt 12GB) {
+            Write-Host 'Hinweis: Fuer beide KI-Modelle werden ca. 12 GB frei benoetigt. Reicht der Platz nicht, wird nur das kleine Modell geladen.' -ForegroundColor Yellow
         }
     }
 
@@ -68,8 +68,8 @@ try {
         PyRun tests\beispiel_erzeugen.py   # Testmappe mit Aufgaben, falls sie fehlt
     }
 
-    Schritt '4/4  KI: llama.cpp + Modell Qwen2.5-7B (ca. 4,7 GB - das dauert)'
-    PyRun app\ki_herunterladen.py --modell 1
+    Schritt '4/4  KI: llama.cpp + Gemma 3 4B "schnell" + Gemma 3 12B "gruendlich" (ca. 11,5 GB - das dauert)'
+    PyRun app\ki_herunterladen.py --modelle schnell,gruendlich
     if ($LASTEXITCODE -ne 0) { throw 'Download der KI fehlgeschlagen. EINRICHTEN.bat einfach erneut starten - es wird fortgesetzt.' }
 
     Write-Host ''

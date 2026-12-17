@@ -43,12 +43,20 @@
   #dialog table { border-collapse: collapse; width: 100%; margin: 6px 0; font-size: 13px; }
   #dialog td { border-bottom: 1px solid #eee; padding: 3px 4px; vertical-align: top; }
   .warnung { background: #fde7e9; color: #8a1c25; padding: 6px 8px; border-radius: 4px; margin: 6px 0; }
+  #bild-box { border: 2px dashed #b9c3bd; background: #fbfcfb; }
+  #bild-box.ziehen { border-color: var(--gruen); background: #eef7f1; }
+  #bild-box p { margin: 0 0 6px; font-size: 13px; color: var(--grau); }
+  #bild-vorschau { max-width: 100%; max-height: 220px; display: block; margin: 6px 0; border: 1px solid var(--rand); border-radius: 4px; }
+  #bild-frage { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--rand); border-radius: 5px; margin-bottom: 6px; }
+  kbd { font: 12px Consolas, monospace; background: #eceef1; border: 1px solid #cfd4da; border-radius: 3px; padding: 0 4px; }
+  #modell { font: 12px "Segoe UI", sans-serif; padding: 2px 4px; border-radius: 4px; border: 0; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <header>
   <div class="reihe"><b>Excel-KI</b><span id="ki" style="font-size:12px;opacity:.85"></span>
+    <select id="modell" title="Welche KI rechnet" hidden></select>
     <button class="rechts" id="beenden" style="padding:2px 8px;font-size:12px">Beenden</button></div>
   <div id="status">Verbinde …</div>
 </header>
@@ -83,6 +91,22 @@
     </div>
   </section>
 
+  <section id="bild-box" class="karte">
+    <h2>Screenshot erklären lassen</h2>
+    <p>Bildschirmausschnitt mit <kbd>Win</kbd>+<kbd>Umschalt</kbd>+<kbd>S</kbd> aufnehmen, dann hier
+       <kbd>Strg</kbd>+<kbd>V</kbd> drücken – oder ein Bild hierher ziehen.
+       <a href="#" id="bild-waehlen">Bild auswählen …</a></p>
+    <input type="file" id="bild-datei" accept="image/png,image/jpeg,image/webp" hidden>
+    <div id="bild-bereich" hidden>
+      <img id="bild-vorschau" alt="Eingefügter Screenshot">
+      <input id="bild-frage" placeholder="Frage zum Bild (optional), z. B. „Wie löse ich Aufgabe 2?“" maxlength="1000">
+      <div class="reihe">
+        <button class="haupt" id="bild-los">Schritt für Schritt erklären</button>
+        <button id="bild-weg">Bild entfernen</button>
+      </div>
+    </div>
+  </section>
+
   <section id="antwort-box" class="karte" hidden>
     <h2>Antwort</h2><div id="antwort"></div>
   </section>
@@ -109,7 +133,7 @@
 <script>
 const TOKEN = "{{TOKEN}}";
 const $ = (id) => document.getElementById(id);
-let zustand = null, version = -1, gewaehlt = 0;
+let zustand = null, version = -1, gewaehlt = 0, letzteAntwort = "";
 
 // Alle Texte nur per textContent einsetzen: Zellinhalte und KI-Antworten sind fremde Daten.
 function text(el, t) { el.textContent = t ?? ""; }
@@ -129,7 +153,7 @@ function zeigeHinweis(t, fehler) {
 function zeichnen(z) {
   text($("ki"), "· KI: " + z.ki + (z.nur_erklaeren ? " · nur erklären" : "") + " · Version " + z.programm);
   text($("status"), z.status); $("status").className = z.beschaeftigt ? "denkt" : "";
-  if (z.beschaeftigt) zeigeHinweis("KI denkt nach … (lokal 10–60 s, beim ersten Mal länger)", false);
+  if (z.beschaeftigt) zeigeHinweis("KI denkt nach … (schnell: ~30 s, gründlich: 1–2 Min, mit Bild länger; beim ersten Mal kommt das Laden dazu)", false);
   else if (z.fehler) zeigeHinweis(z.fehler, true);
   else zeigeHinweis(z.meldung, false);
 
@@ -169,7 +193,15 @@ function zeichnen(z) {
     $("eintragen").hidden = z.nur_erklaeren;
   }
   $("antwort-box").hidden = !z.antwort; text($("antwort"), z.antwort);
-  $("pruefen").disabled = $("fragen").disabled = z.beschaeftigt;
+  if (z.antwort && z.antwort !== letzteAntwort) $("antwort-box").scrollIntoView({ behavior: "smooth", block: "start" });
+  letzteAntwort = z.antwort;
+  $("pruefen").disabled = $("fragen").disabled = $("bild-los").disabled = $("modell").disabled = z.beschaeftigt;
+
+  const sel = $("modell"); sel.hidden = !(z.modelle && z.modelle.length > 1); sel.replaceChildren();
+  for (const m of z.modelle || []) {
+    const o = document.createElement("option"); o.value = m.id;
+    text(o, m.name + (m.bilder ? "" : " – ohne Bilder")); o.selected = m.aktiv; sel.append(o);
+  }
 }
 
 async function abfragen() {
@@ -212,6 +244,47 @@ $("dlg-nein").onclick = () => { $("dialog").style.display = "none"; };
 $("dlg-ja").onclick = async () => {
   $("dialog").style.display = "none";
   await aktion("eintragen", { nr: Number($("dlg-ja").dataset.nr) });
+};
+
+// --- Modell wechseln ---
+$("modell").onchange = () => aktion("modell", { id: $("modell").value });
+
+// --- Screenshot: einfügen (Strg+V), hineinziehen oder auswählen ---
+let bildDaten = null;
+function bildLaden(datei) {
+  if (!datei || !datei.type.startsWith("image/")) return;
+  const leser = new FileReader();
+  leser.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      // verkleinern: spart Zeit, die KI braucht keine riesigen Bilder
+      const max = 1600, f = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * f); c.height = Math.round(img.height * f);
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      bildDaten = c.toDataURL("image/jpeg", 0.9);
+      $("bild-vorschau").src = bildDaten; $("bild-bereich").hidden = false; $("bild-frage").focus();
+    };
+    img.src = leser.result;
+  };
+  leser.readAsDataURL(datei);
+}
+document.addEventListener("paste", (e) => {
+  for (const item of e.clipboardData?.items || []) {
+    if (item.type.startsWith("image/")) { e.preventDefault(); bildLaden(item.getAsFile()); return; }
+  }
+});
+const box = $("bild-box");
+box.addEventListener("dragover", (e) => { e.preventDefault(); box.classList.add("ziehen"); });
+box.addEventListener("dragleave", () => box.classList.remove("ziehen"));
+box.addEventListener("drop", (e) => { e.preventDefault(); box.classList.remove("ziehen"); bildLaden(e.dataTransfer.files[0]); });
+$("bild-waehlen").onclick = (e) => { e.preventDefault(); $("bild-datei").click(); };
+$("bild-datei").onchange = () => bildLaden($("bild-datei").files[0]);
+$("bild-weg").onclick = () => { bildDaten = null; $("bild-bereich").hidden = true; $("bild-datei").value = ""; };
+$("bild-los").onclick = () => {
+  if (!bildDaten) return;
+  aktion("bild_fragen", { bild: bildDaten, text: $("bild-frage").value.trim() });
 };
 
 abfragen(); setInterval(abfragen, 1000);
