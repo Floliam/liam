@@ -67,6 +67,11 @@ class LokaleKI:
         if not self.cfg.get("server_automatisch_starten", True):
             raise RuntimeError(f"Lokaler KI-Server unter {self.url} antwortet nicht.")
         exe = os.path.join(STICK, self.cfg["llama_server_exe"])
+        if not os.path.exists(exe):  # z. B. config.json beim Aktualisieren überschrieben
+            for wurzel, _, dateien in os.walk(os.path.join(STICK, "llama")):
+                if "llama-server.exe" in dateien:
+                    exe = os.path.join(wurzel, "llama-server.exe")
+                    break
         modell = os.path.join(STICK, self.cfg["modell_datei"])
         for pfad, was in ((exe, "llama-server.exe"), (modell, "Modelldatei")):
             if not os.path.exists(pfad):
