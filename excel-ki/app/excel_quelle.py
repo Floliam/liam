@@ -55,6 +55,17 @@ def _als_2d(werte):
     return [[werte]]
 
 
+RPC_E_CALL_REJECTED = -2147418111  # „Aufruf wurde vom Aufgerufenen abgelehnt“ (Excel beschäftigt)
+DATEIENDUNGEN = (".xlsx", ".xlsm", ".xlsb", ".xls", ".csv", ".ods")
+
+
+def _hresult(e: Exception):
+    code = getattr(e, "hresult", None)
+    if code is None and getattr(e, "args", None) and isinstance(e.args[0], int):
+        code = e.args[0]
+    return code
+
+
 class ExcelLive:
     name = "Excel"
 
@@ -62,37 +73,114 @@ class ExcelLive:
         import win32com.client  # noqa: F401  (Fehler hier = pywin32 fehlt)
         self.max_zellen = max_zellen
         self.app = None
+        self.grund = ""  # warum gerade nichts gelesen wird – wird im Fenster angezeigt
         self._rueckgaengig: list[tuple] = []
+        self._prozess_geprueft = (0.0, False)
 
+    # --- Excel finden ----------------------------------------------------------
     def verbinden(self) -> bool:
         import win32com.client
         try:
             self.app = win32com.client.GetActiveObject("Excel.Application")
             return True
         except Exception:
-            self.app = None
+            self.app = self._app_ueber_offene_dateien()
+            if self.app is not None:
+                return True
+            if self._excel_prozess_laeuft():
+                self.grund = ("Excel läuft, aber das Programm kommt nicht heran. Häufigste Ursache: "
+                              "Excel oder start.bat wurde „als Administrator“ gestartet – beide normal starten. "
+                              "Oder Excel startet gerade noch.")
+            else:
+                self.grund = "Excel ist nicht geöffnet."
             return False
 
+    def _excel_prozess_laeuft(self) -> bool:
+        """Läuft EXCEL.EXE überhaupt? (höchstens alle 10 s nachsehen)"""
+        import subprocess
+        import time
+        zeit, ergebnis = self._prozess_geprueft
+        if time.time() - zeit < 10:
+            return ergebnis
+        try:
+            aus = subprocess.run(["tasklist", "/FI", "IMAGENAME eq EXCEL.EXE", "/NH"], capture_output=True,
+                                 text=True, timeout=5, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            ergebnis = "excel.exe" in aus.stdout.lower()
+        except Exception:
+            ergebnis = False
+        self._prozess_geprueft = (time.time(), ergebnis)
+        return ergebnis
+
+    def _app_ueber_offene_dateien(self):
+        """Laufen mehrere Excel-Instanzen, erwischt GetActiveObject manchmal eine ohne Datei.
+        Dann über die Windows-Liste laufender Objekte (ROT) die Instanz mit offener Mappe suchen."""
+        try:
+            import pythoncom
+            import win32com.client
+            rot = pythoncom.GetRunningObjectTable()
+            ctx = pythoncom.CreateBindCtx(0)
+            for moniker in rot.EnumRunning():
+                try:
+                    name = moniker.GetDisplayName(ctx, None)
+                except Exception:
+                    continue
+                if not str(name).lower().endswith(DATEIENDUNGEN):
+                    continue
+                try:
+                    obj = rot.GetObject(moniker).QueryInterface(pythoncom.IID_IDispatch)
+                    app = win32com.client.Dispatch(obj).Application
+                    if app.ActiveWorkbook is not None:
+                        return app
+                except Exception:
+                    continue
+        except Exception:
+            pass
+        return None
+
+    # --- Lesen -------------------------------------------------------------------
     def lesen(self) -> Schnappschuss | None:
-        """None = kein Excel offen bzw. gerade keine Mappe aktiv."""
+        """None = gerade nichts lesbar; der Grund steht dann in self.grund."""
         if self.app is None and not self.verbinden():
             return None
         try:
             mappe = self.app.ActiveWorkbook
             if mappe is None:
+                andere = self._app_ueber_offene_dateien()
+                if andere is not None:
+                    self.app, mappe = andere, andere.ActiveWorkbook
+            if mappe is None:
+                try:
+                    geschuetzt = self.app.ProtectedViewWindows.Count
+                except Exception:
+                    geschuetzt = 0
+                if geschuetzt:
+                    self.grund = ("Die Datei ist in der „Geschützten Ansicht“ – dort darf kein Programm lesen. "
+                                  "In Excel oben im gelben Balken auf „Bearbeitung aktivieren“ klicken.")
+                else:
+                    self.grund = "Excel ist offen, aber keine Datei aktiv. Datei öffnen bzw. ins Excel-Fenster klicken."
+                self.app = None  # beim nächsten Mal neu suchen (evtl. andere Excel-Instanz)
                 return None
             blatt = self.app.ActiveSheet
+            try:
+                mappe.Worksheets(blatt.Name)  # Diagrammblätter sind keine Worksheets
+            except Exception as e:
+                if _hresult(e) == RPC_E_CALL_REJECTED:
+                    raise
+                self.grund = "Das aktive Blatt ist ein Diagrammblatt. Ein normales Tabellenblatt anklicken."
+                return None
             bereich = blatt.UsedRange
             start_z, start_s = bereich.Row, bereich.Column
             formeln = _als_2d(bereich.Formula)
             werte = _als_2d(bereich.Value2)
             auswahl = self.app.Selection.Address(False, False)
         except Exception as e:
-            # -2147418111 = "Aufruf wurde vom Aufgerufenen abgelehnt" (Excel beschäftigt)
-            if getattr(e, "hresult", None) == -2147418111 or "abgelehnt" in str(e) or "rejected" in str(e):
+            if _hresult(e) == RPC_E_CALL_REJECTED or "abgelehnt" in str(e) or "rejected" in str(e):
+                self.grund = "Excel ist beschäftigt – z. B. steht der Cursor in einer Zelle. Mit Enter verlassen."
                 return None
+            self.grund = f"Verbindung zu Excel unterbrochen, versuche erneut … ({e})"
             self.app = None  # Excel wurde vermutlich geschlossen
             return None
+        self.grund = ""
 
         zellen, abgeschnitten = {}, False
         for i, zeile in enumerate(formeln):
@@ -167,6 +255,7 @@ class DemoQuelle:
 
     def __init__(self, datei: str | None = None, max_zellen: int = 400):
         self.max_zellen = max_zellen
+        self.grund = ""
         self.mappe = "Beispiel (eingebaut)"
         self.blatt = "Tabelle1"
         self.daten: dict[str, object] = dict(self.BEISPIEL)

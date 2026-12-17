@@ -100,8 +100,10 @@ class Steuerung:
     def beobachten(self) -> None:
         s = self.quelle.lesen()
         if s is None:
-            if self.z["status"] != "Warte auf Excel …":
-                self.setzen(status="Warte auf Excel … (Excel öffnen oder Zelle mit Enter verlassen)")
+            grund = getattr(self.quelle, "grund", "") or "Excel öffnen und eine Datei laden."
+            status = "Warte auf Excel … " + grund
+            if self.z["status"] != status:
+                self.setzen(status=status)
             return
         self.schnappschuss = s
         status = f"{s['mappe']} · {s['blatt']} · markiert {s['auswahl']} · {len(s['zellen'])} Zellen"

@@ -1,0 +1,134 @@
+"""ExcelLive mit nachgebautem Excel (ohne Windows): findet es die Datei, und sagt es, warum nicht?"""
+
+import os
+import sys
+import types
+import unittest
+from unittest import mock
+
+STICK = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(STICK, "app"))
+
+
+class Bereich:
+    Row, Column = 1, 1
+    Formula = (("Aufgabe: Berechne die Summe von B2 bis B3", None), ("x", 5), ("y", "=B2*2"))
+    Value2 = (("Aufgabe: Berechne die Summe von B2 bis B3", None), ("x", 5), ("y", 10))
+
+
+class Blatt:
+    Name = "Tabelle1"
+    UsedRange = Bereich()
+    Comments = []
+    CommentsThreaded = []
+
+
+class Mappe:
+    Name = "Hausübung.xlsx"
+
+    def Worksheets(self, name):
+        if name != "Tabelle1":
+            raise Exception("kein Worksheet")
+        return Blatt()
+
+
+class Auswahl:
+    def Address(self, *a):
+        return "A1"
+
+
+class App:
+    def __init__(self, mappe=None, geschuetzt=0):
+        self.ActiveWorkbook = mappe
+        self.ActiveSheet = Blatt()
+        self.Selection = Auswahl()
+        self.ProtectedViewWindows = types.SimpleNamespace(Count=geschuetzt)
+
+
+def module(get_active, rot_apps=()):
+    """Nachbau von win32com.client und pythoncom."""
+    client = types.ModuleType("win32com.client")
+    client.GetActiveObject = get_active
+    client.Dispatch = lambda obj: types.SimpleNamespace(Application=obj)
+    win32com = types.ModuleType("win32com")
+    win32com.client = client
+
+    class Moniker:
+        def __init__(self, name, app):
+            self.name, self.app = name, app
+
+        def GetDisplayName(self, ctx, links):
+            return self.name
+
+    class ROT:
+        def EnumRunning(self):
+            return [Moniker(n, a) for n, a in rot_apps]
+
+        def GetObject(self, m):
+            return types.SimpleNamespace(QueryInterface=lambda iid: m.app)
+
+    pythoncom = types.ModuleType("pythoncom")
+    pythoncom.GetRunningObjectTable = lambda: ROT()
+    pythoncom.CreateBindCtx = lambda n: None
+    pythoncom.IID_IDispatch = "IDispatch"
+    return {"win32com": win32com, "win32com.client": client, "pythoncom": pythoncom}
+
+
+def nicht_gefunden(name):
+    raise Exception("Vorgang nicht verfügbar")
+
+
+class ExcelLiveTest(unittest.TestCase):
+    def quelle(self, mods, excel_prozess=False):
+        self.patch = mock.patch.dict(sys.modules, mods)
+        self.patch.start()
+        self.addCleanup(self.patch.stop)
+        import excel_quelle
+        q = excel_quelle.ExcelLive()
+        q._excel_prozess_laeuft = lambda: excel_prozess
+        return q
+
+    def test_normal(self):
+        q = self.quelle(module(lambda n: App(Mappe())))
+        s = q.lesen()
+        self.assertEqual(s["mappe"], "Hausübung.xlsx")
+        self.assertEqual(s["zellen"]["B3"], {"wert": 10, "formel": "=B2*2"})
+        self.assertEqual(q.grund, "")
+
+    def test_geschuetzte_ansicht(self):
+        q = self.quelle(module(lambda n: App(None, geschuetzt=1)))
+        self.assertIsNone(q.lesen())
+        self.assertIn("Bearbeitung aktivieren", q.grund)
+
+    def test_zweite_excel_instanz_mit_datei(self):
+        # GetActiveObject liefert ein Excel ohne Datei, die Datei ist in einer zweiten Instanz offen
+        q = self.quelle(module(lambda n: App(None), rot_apps=[("C:\\x\\Hausübung.xlsx", App(Mappe()))]))
+        s = q.lesen()
+        self.assertIsNotNone(s)
+        self.assertEqual(s["mappe"], "Hausübung.xlsx")
+
+    def test_excel_nicht_offen(self):
+        q = self.quelle(module(nicht_gefunden))
+        self.assertIsNone(q.lesen())
+        self.assertEqual(q.grund, "Excel ist nicht geöffnet.")
+
+    def test_excel_laeuft_aber_kein_zugriff(self):
+        q = self.quelle(module(nicht_gefunden), excel_prozess=True)
+        self.assertIsNone(q.lesen())
+        self.assertIn("Administrator", q.grund)
+
+    def test_excel_ohne_datei(self):
+        q = self.quelle(module(lambda n: App(None)))
+        self.assertIsNone(q.lesen())
+        self.assertIn("keine Datei aktiv", q.grund)
+
+    def test_diagrammblatt(self):
+        app = App(Mappe())
+        app.ActiveSheet = types.SimpleNamespace(Name="Diagramm1")
+        q = self.quelle(module(lambda n: app))
+        self.assertIsNone(q.lesen())
+        self.assertIn("Diagrammblatt", q.grund)
+
+
+if __name__ == "__main__":
+    unittest.main()

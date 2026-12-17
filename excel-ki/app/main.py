@@ -46,7 +46,8 @@ def pruefen(quelle, ki):
     print("1) Excel lesen …")
     s = quelle.lesen()
     if s is None:
-        print("   Kein Excel mit offener Mappe gefunden. Excel öffnen und erneut starten.")
+        print("   Keine Excel-Datei lesbar.")
+        print("   Grund:", getattr(quelle, "grund", "") or "unbekannt")
         return 1
     print(f"   OK: {s['mappe']} / {s['blatt']}, {len(s['zellen'])} Zellen")
     k = kandidaten(s)

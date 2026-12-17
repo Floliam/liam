@@ -25,7 +25,11 @@
 | Fenster zeigt „KI denkt nach“ sehr lange | erster Start: Modell wird vom Stick geladen | Beim ersten Mal 1–3 Min. warten; mit USB 3 geht es schneller |
 | Fehler „llama-server.exe hat sich beendet“ | zu wenig RAM | Andere Programme schließen. Notfalls kleines Modell nehmen (README, „Welches Modell?“) |
 | Fehler „nach 3 Minuten nicht bereit“ | sehr langsamer Stick (USB 2) | Blauen USB-3-Port oder schnelleren Stick nehmen |
-| Status bleibt „Warte auf Excel …“ | Cursor steht in einer Zelle im Bearbeitungsmodus oder es ist keine Mappe offen | Zelle mit Enter verlassen bzw. eine Mappe öffnen |
+| „Warte auf Excel … Die Datei ist in der Geschützten Ansicht“ | Dateien vom USB-Stick, aus E-Mail oder Internet öffnet Excel schreibgeschützt; dort darf kein Programm lesen | In Excel im gelben Balken auf **„Bearbeitung aktivieren“** klicken |
+| „Excel läuft, aber das Programm kommt nicht heran“ | Excel oder start.bat wurde „als Administrator“ gestartet | Beide schließen und normal starten (Doppelklick) |
+| „Excel ist beschäftigt“ | Cursor steht in einer Zelle (Bearbeitungsmodus) oder ein Dialog ist offen | Zelle mit Enter verlassen, Dialog schließen |
+| „Excel ist offen, aber keine Datei aktiv“ | Nur der Excel-Startbildschirm ist offen | Datei öffnen und ins Excel-Fenster klicken |
+| „Das aktive Blatt ist ein Diagrammblatt“ | Ein Diagramm-Blatt ist ausgewählt | Unten ein normales Tabellenblatt anklicken |
 | Fenster öffnet sich nicht | Edge fehlt oder ist gesperrt | Im Browser `http://127.0.0.1:47811/` öffnen |
 | Programm startet am Firmen-/Schul-PC gar nicht | IT-Richtlinie sperrt Programme vom USB-Stick | Nur über die IT lösbar |
 | Formel landet als `#NAME?` in der Zelle | KI hat einen unbekannten Funktionsnamen benutzt | „Rückgängig“ klicken. Namen in `app\excel_wissen.md` ergänzen. |
