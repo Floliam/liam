@@ -34,6 +34,19 @@ try {
         throw 'Dieser Ordner liegt schon auf dem Stick. Bitte die ZIP auf dem PC entpacken (z. B. in Downloads) und die Datei von dort starten.'
     }
 
+    # Schreibtest: schreibgeschuetzte Sticks (Schalter am Stick, Firmen-Richtlinie) sofort erkennen
+    $Test = "$Lw\excel-ki-schreibtest.tmp"
+    try { Set-Content -Path $Test -Value 'x'; Remove-Item $Test -Force }
+    catch { throw "Auf den Stick $Lw darf nicht geschrieben werden (Zugriff verweigert). Schreibschutz-Schalter am Stick? Firmen-/Schul-PC, der USB-Sticks sperrt? Dann einen anderen PC verwenden." }
+
+    # Laufende Excel-KI vom Stick beenden, sonst sind Dateien gesperrt (Zugriff verweigert)
+    $Laufend = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path -like "$Ziel\*" })
+    if ($Laufend.Count) {
+        Write-Host ('Beende laufende Programme vom Stick: ' + (($Laufend | ForEach-Object { $_.ProcessName }) -join ', '))
+        $Laufend | Stop-Process -Force
+        Start-Sleep -Seconds 2
+    }
+
     Write-Host ''
     Write-Host "== Kopieren nach $Ziel ==" -ForegroundColor Cyan
     New-Item -ItemType Directory -Force $Ziel | Out-Null
@@ -44,7 +57,8 @@ try {
         Hochholen $Innen $Ziel 'python' 'python\python.exe'
         Hochholen $Innen $Ziel 'modelle' 'modelle\modell.gguf'
         Hochholen $Innen $Ziel 'llama' 'llama\llama-server.exe'
-        Remove-Item $Innen -Recurse -Force
+        try { Remove-Item $Innen -Recurse -Force }
+        catch { throw "Der alte Ordner $Innen ist gesperrt (Zugriff verweigert). Alle Explorer-Fenster und Excel-Dateien vom Stick schliessen und nochmal starten." }
     }
 
     # robocopy fuehrt Ordner sauber zusammen; vorhandenes python/llama/modelle bleibt
