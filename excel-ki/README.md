@@ -11,8 +11,10 @@ Lösung ein.
 
 ## In Kürze
 
-1. Stick als **exFAT** formatieren und den Ordner `excel-ki` draufkopieren.
-2. Einmal an einem PC mit Internet **`EINRICHTEN.bat`** doppelklicken. Das lädt alles
+1. Stick als **exFAT** formatieren. ZIP auf dem PC entpacken und darin
+   **`AUF_STICK_INSTALLIEREN.bat`** doppelklicken: Es kopiert alles richtig auf den Stick
+   (auch als Update – Python und Modell bleiben erhalten) und startet Schritt 2 selbst.
+2. **`EINRICHTEN.bat`** auf dem Stick (läuft nach Schritt 1 automatisch, braucht Internet). Das lädt alles
    Nötige auf den Stick, etwa 5 GB, und dauert 10–40 Minuten.
 3. An jedem Windows-PC mit Excel: **`start.bat`** doppelklicken. Fertig.
 
@@ -93,6 +95,7 @@ API-Schlüssel. Auf dem PC installiert werden muss auch dafür nichts.
 
 ```
 excel-ki\
+├── AUF_STICK_INSTALLIEREN.bat ← vom entpackten ZIP aus: kopiert alles richtig auf den Stick (auch Updates)
 ├── EINRICHTEN.bat     ← einmalig (mit Internet): lädt Python, Pakete, llama.cpp, Modell
 ├── start.bat          ← das Programm starten (öffnet das Excel-KI-Fenster)
 ├── demo.bat           ← ohne Excel ausprobieren (mit beispiel.xlsx)
