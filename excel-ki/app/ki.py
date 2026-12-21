@@ -26,8 +26,9 @@ STICK = os.path.dirname(HIER)  # Ordner excel-ki auf dem USB-Stick
 
 
 def system_prompt() -> str:
-    with open(os.path.join(HIER, "excel_wissen.md"), encoding="utf-8") as f:
-        return f.read()
+    # nur der feste Basisteil; passende Themen hängen die Prompts aus aufgaben.py an
+    from wissen import basis
+    return basis()
 
 
 class LokaleKI:

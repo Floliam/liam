@@ -169,7 +169,8 @@ class Steuerung:
             self.setzen(meldung=f"KI schreibt … {n} Aufgabe(n) bisher" if n else "KI liest das Blatt …")
 
         def arbeit():
-            aufgaben = antwort_lesen(self.ki.analysieren(analyse_prompt(s), live=fortschritt), s["blatt"])
+            aufgaben = antwort_lesen(self.ki.analysieren(analyse_prompt(s), live=fortschritt), s["blatt"],
+                                     s.get("blaetter"))
             self.setzen(meldung="")
             for a in aufgaben:
                 a["darf"] = not a["sperrgrund"] and not self.cfg["nur_erklaeren"]

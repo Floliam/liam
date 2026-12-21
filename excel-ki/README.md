@@ -88,6 +88,24 @@ Eintragen ins Englische (`=SUM(A1,A2)`); Excel zeigt sie danach wieder deutsch a
 (siehe Tabelle). Bei Firmen- oder Uni-PCs kann eine IT-Richtlinie Programme vom USB-Stick
 sperren – das lässt sich nur vor Ort klären.
 
+## Was die KI von der Mappe sieht
+
+- Das **aktive Blatt** komplett (Werte, Formeln; nach unten kopierte Formeln nur einmal),
+  dazu Notizen, Textfelder und Diagramme.
+- Von den **anderen Blättern** Name, Größe und die ersten Zeilen (Spaltenüberschriften) –
+  so kann sie Formeln wie `=SVERWEIS(E30;Studenten!$A$2:$E$101;3;FALSCH)` mit echten
+  Blattnamen bauen. Solche Formeln dürfen auch eingetragen werden; ein erfundenes Blatt
+  wird erkannt und gesperrt.
+- **Anleitungen** auf einem eigenen Blatt (Name enthält „Anleitung“, „Aufgabe“, „Angabe“ …),
+  benannte Bereiche und Tabellen.
+
+Das Excel-Wissen in `app/excel_wissen.md` hat einen festen Teil (Regeln, Antwortstil,
+Funktionsnamen) und **Themen** (Grundlagen/Tastenkürzel, Bezüge und Namen, Statistik- und
+Verweisfunktionen, Daten aufbereiten, bedingte Formatierung, Datenüberprüfung, Tabellen,
+PivotTable, Power Query, Power Pivot/DAX, VBA, Schützen/Drucken, Diagramme, Datum). Je Frage
+gehen nur die passenden Themen mit – das hält die Anfrage klein und die KI schnell. Eigene
+Themen lassen sich mit `## Thema: …` und einer Zeile `Stichworte: …` ergänzen.
+
 ## Screenshot erklären lassen
 
 Für Angaben, die als Bild, PDF oder auf einer Webseite vorliegen:

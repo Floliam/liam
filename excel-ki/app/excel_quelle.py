@@ -43,7 +43,8 @@ class Schnappschuss(dict):
     def fingerabdruck(self) -> str:
         roh = json.dumps(
             [self.get("mappe"), self.get("blatt"), self.get("zellen"), self.get("notizen"),
-             self.get("textfelder"), self.get("diagramme")],
+             self.get("textfelder"), self.get("diagramme"), self.get("notizen_mappe"),
+             self.get("andere_blaetter")],
             sort_keys=True, default=str, ensure_ascii=False,
         )
         return hashlib.sha1(roh.encode("utf-8")).hexdigest()
@@ -89,6 +90,11 @@ def _formen_lesen(blatt) -> tuple[dict, list]:
         return textfelder, diagramme
     for f in formen[:50]:
         try:
+            if f.Type == 4:  # msoComment: Notizen stehen schon unter „notizen“
+                continue
+        except Exception:
+            pass
+        try:
             ort = _adresse(f.TopLeftCell)
         except Exception:
             ort = "?"
@@ -116,6 +122,60 @@ def _formen_lesen(blatt) -> tuple[dict, list]:
         except Exception:
             pass
     return textfelder, diagramme
+
+
+def _mappen_kontext(mappe, aktiv: str) -> dict:
+    """Was die KI über die ANDEREN Blätter wissen muss: Namen, Kopfzeilen, Notizen
+    (dort steht oft die Anleitung), benannte Bereiche und Tabellen. Nur Überblick,
+    nicht alle Daten – das hält die Anfrage klein und schnell."""
+    blaetter, andere, notizen_mappe, namen, tabellen = [], [], {}, {}, {}
+    try:
+        alle = list(mappe.Worksheets)
+    except Exception:
+        alle = []
+    for ws in alle[:25]:
+        try:
+            name = ws.Name
+        except Exception:
+            continue
+        blaetter.append(name)
+        try:
+            for lo in ws.ListObjects:
+                tabellen[lo.Name] = f"{name}!{_adresse(lo.Range)}"
+        except Exception:
+            pass
+        if name == aktiv:
+            continue
+        eintrag = {"name": name, "bereich": "", "zeilen": 0, "kopf": []}
+        try:
+            ber = ws.UsedRange
+            z0, s0 = ber.Row, ber.Column
+            n_z, n_s = ber.Rows.Count, ber.Columns.Count
+            eintrag["bereich"], eintrag["zeilen"] = _adresse(ber), n_z
+            if n_z * n_s > 1 or ws.Range("A1").Value2 is not None:
+                kopf = ws.Range(ws.Cells(z0, s0), ws.Cells(z0 + min(n_z, 3) - 1, s0 + min(n_s, 12) - 1)).Value2
+                for i, zeile in enumerate(_als_2d(kopf)):
+                    for j, w in enumerate(zeile):
+                        if w not in (None, ""):
+                            eintrag["kopf"].append([f"{spalten_buchstabe(s0 + j)}{z0 + i}", w])
+        except Exception:
+            pass
+        andere.append(eintrag)
+        try:
+            for k in ws.Comments:
+                notizen_mappe[f"{name}!{_adresse(k.Parent)}"] = k.Text()
+        except Exception:
+            pass
+    try:
+        for n in list(mappe.Names)[:60]:
+            nn = str(n.Name)
+            if "_xlnm" in nn or "FilterDatabase" in nn:
+                continue
+            namen[nn] = str(n.RefersTo)
+    except Exception:
+        pass
+    return {"blaetter": blaetter, "andere_blaetter": andere, "notizen_mappe": notizen_mappe,
+            "namen": namen, "tabellen": tabellen}
 
 
 class ExcelLive:
@@ -262,10 +322,11 @@ class ExcelLive:
             pass
 
         textfelder, diagramme = _formen_lesen(blatt)
+        kontext = _mappen_kontext(mappe, blatt.Name)
         return Schnappschuss(
             mappe=mappe.Name, blatt=blatt.Name, auswahl=auswahl,
             zellen=zellen, notizen=notizen, textfelder=textfelder, diagramme=diagramme,
-            abgeschnitten=abgeschnitten,
+            abgeschnitten=abgeschnitten, **kontext,
         )
 
     def _zelle(self, blatt: str, adresse: str):
@@ -312,24 +373,50 @@ class DemoQuelle:
         self.grund = ""
         self.mappe = "Beispiel (eingebaut)"
         self.blatt = "Tabelle1"
-        self.daten: dict[str, object] = dict(self.BEISPIEL)
-        self.notizen: dict[str, str] = {}
+        self.mappen_daten: dict[str, dict] = {"Tabelle1": dict(self.BEISPIEL)}
+        self.mappen_notizen: dict[str, dict] = {"Tabelle1": {}}
+        self.namen: dict[str, str] = {}
+        self.tabellen: dict[str, str] = {}
         self._rueckgaengig: list[tuple] = []
         if datei:
             self._laden(datei)
 
+    @property
+    def daten(self) -> dict:
+        return self.mappen_daten[self.blatt]
+
+    @property
+    def notizen(self) -> dict:
+        return self.mappen_notizen[self.blatt]
+
+    def aktivieren(self, blatt: str) -> None:
+        """Anderes Blatt „anklicken“ (für Tests und die Demo)."""
+        self.blatt = blatt
+
     def _laden(self, datei: str) -> None:
         import os
+        import warnings
         import openpyxl
+        warnings.filterwarnings("ignore", module="openpyxl")
         wb = openpyxl.load_workbook(datei)  # Formeln bleiben Formeln
-        ws = wb.active
-        self.mappe, self.blatt, self.daten = os.path.basename(datei), ws.title, {}
-        for zeile in ws.iter_rows():
-            for z in zeile:
-                if z.value not in (None, ""):
-                    self.daten[z.coordinate] = z.value
-                if z.comment is not None:
-                    self.notizen[z.coordinate] = z.comment.text
+        self.mappe, self.blatt = os.path.basename(datei), wb.active.title
+        self.mappen_daten, self.mappen_notizen = {}, {}
+        for ws in wb.worksheets:
+            daten, notizen = {}, {}
+            for zeile in ws.iter_rows():
+                for z in zeile:
+                    if z.value not in (None, ""):
+                        daten[z.coordinate] = z.value
+                    if z.comment is not None:
+                        notizen[z.coordinate] = z.comment.text
+            self.mappen_daten[ws.title], self.mappen_notizen[ws.title] = daten, notizen
+            for name, t in ws.tables.items():  # openpyxl liefert je nach Version Objekt oder Text
+                self.tabellen[name] = f"{ws.title}!{getattr(t, 'ref', t)}"
+        try:
+            for name, dn in wb.defined_names.items():
+                self.namen[name] = "=" + str(dn.attr_text)
+        except Exception:
+            pass
 
     def verbinden(self) -> bool:
         return True
@@ -341,26 +428,42 @@ class DemoQuelle:
                 zellen[adr] = {"wert": None, "formel": inhalt}
             else:
                 zellen[adr] = {"wert": inhalt}
+        andere, notizen_mappe = [], {}
+        for name, daten in self.mappen_daten.items():
+            if name == self.blatt:
+                continue
+            kopf = [[a, v] for a, v in daten.items() if int(ADRESSE.match(a).group(2)) <= 3
+                    and spalten_nummer(ADRESSE.match(a).group(1)) <= 12]
+            zeilen = max((int(ADRESSE.match(a).group(2)) for a in daten), default=0)
+            andere.append({"name": name, "bereich": f"A1:…{zeilen}" if zeilen else "", "zeilen": zeilen, "kopf": kopf})
+            for a, t in self.mappen_notizen[name].items():
+                notizen_mappe[f"{name}!{a}"] = t
         return Schnappschuss(
             mappe=self.mappe, blatt=self.blatt, auswahl="A1", zellen=zellen,
-            notizen=dict(self.notizen),
-            abgeschnitten=len(self.daten) > self.max_zellen,
+            notizen=dict(self.notizen), abgeschnitten=len(self.daten) > self.max_zellen,
+            blaetter=list(self.mappen_daten), andere_blaetter=andere, notizen_mappe=notizen_mappe,
+            namen=dict(self.namen), tabellen=dict(self.tabellen),
         )
 
+    def _blattdaten(self, blatt: str) -> dict:
+        return self.mappen_daten.get(blatt, self.daten)
+
     def zellinhalt(self, blatt: str, adresse: str) -> str:
-        v = self.daten.get(adresse)
+        v = self._blattdaten(blatt).get(adresse)
         return "" if v is None else str(v)
 
     def schreiben(self, blatt: str, adresse: str, inhalt: str) -> None:
-        self._rueckgaengig.append((blatt, adresse, self.daten.get(adresse)))
-        self.daten[adresse] = inhalt
+        daten = self._blattdaten(blatt)
+        self._rueckgaengig.append((blatt, adresse, daten.get(adresse)))
+        daten[adresse] = inhalt
 
     def rueckgaengig(self) -> str | None:
         if not self._rueckgaengig:
             return None
         blatt, adresse, alt = self._rueckgaengig.pop()
+        daten = self._blattdaten(blatt)
         if alt is None:
-            self.daten.pop(adresse, None)
+            daten.pop(adresse, None)
         else:
-            self.daten[adresse] = alt
+            daten[adresse] = alt
         return f"{blatt}!{adresse}"

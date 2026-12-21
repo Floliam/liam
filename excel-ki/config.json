@@ -18,7 +18,7 @@
       }
     },
     "modell_datei": "modelle/modell.gguf",
-    "kontext_tokens": 8192,
+    "kontext_tokens": 12288,
     "cpu_threads": 0
   },
   "claude": {
