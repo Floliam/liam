@@ -43,7 +43,13 @@ class LokaleKI:
         self.prozess = None
         self._start_sperre = threading.Lock()  # nie zwei Server gleichzeitig starten
         verfuegbar = self.modelle()
-        standard = cfg.get("standard_modell", "schnell")
+        # zuletzt gewählte KI merken (Datei bleibt bei Updates erhalten)
+        self._auswahl_datei = os.path.join(STICK, "modelle", "auswahl.txt")
+        try:
+            with open(self._auswahl_datei, encoding="utf-8") as f:
+                standard = f.read().strip()
+        except OSError:
+            standard = cfg.get("standard_modell", "schnell")
         self.aktuell = standard if standard in verfuegbar else next(iter(verfuegbar), None)
 
     # --- Modelle ----------------------------------------------------------------
@@ -77,6 +83,11 @@ class LokaleKI:
                 return
             self._stoppen()
             self.aktuell = mid
+        try:
+            with open(self._auswahl_datei, "w", encoding="utf-8") as f:
+                f.write(mid)
+        except OSError:
+            pass
         self.vorwaermen()
 
     # --- Server ---------------------------------------------------------------

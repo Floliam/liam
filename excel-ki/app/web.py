@@ -25,7 +25,8 @@ import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from aufgaben import analyse_prompt, antwort_lesen, bild_prompt, detail_prompt, frage_prompt, kandidaten
+from aufgaben import (analyse_prompt, antwort_lesen, anzeige_deutsch, bild_prompt, detail_prompt,
+                      frage_prompt, kandidaten)
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 PORT = 47811
@@ -210,12 +211,12 @@ class Steuerung:
     def _antwort_live(self, anfrage) -> None:
         """Antwort erscheint schon während die KI schreibt (Wort für Wort)."""
         def live(text_bisher: str) -> None:
-            self.setzen(antwort=text_bisher)
+            self.setzen(antwort=anzeige_deutsch(text_bisher))
 
         if self.z["beschaeftigt"]:
             raise RuntimeError("Die KI arbeitet noch – bitte kurz warten.")
         self.setzen(antwort="")  # alte Antwort weg, bevor die neue zu schreiben beginnt
-        self._im_hintergrund(lambda: anfrage(live), "antwort")
+        self._im_hintergrund(lambda: anzeige_deutsch(anfrage(live)), "antwort")
 
     def modell(self, daten: dict) -> None:
         mid = str(daten.get("id", ""))

@@ -7,3 +7,4 @@ claude_api_key.txt
 __pycache__/
 modelle/*.teil
 python-entpacken/
+modelle/auswahl.txt

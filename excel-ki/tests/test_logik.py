@@ -126,6 +126,20 @@ class DeutscheFormeln(unittest.TestCase):
         self.assertIsNotNone(a["sperrgrund"])
 
 
+class AnzeigeDeutsch(unittest.TestCase):
+    """Kleine Modelle mischen englische Formeln in die Erklärung – angezeigt wird immer deutsch."""
+
+    def test_formeln_im_text(self):
+        from aufgaben import anzeige_deutsch as a
+        self.assertEqual(a("Gib in E15 '=COUNTIF(B2:B7,\"<100\")' ein, dann Enter."),
+                         "Gib in E15 '=ZÄHLENWENN(B2:B7;\"<100\")' ein, dann Enter.")
+        self.assertEqual(a('=SUMIF(B2:B7,"x, y",D2:D7)+SUM(A1:A3), fertig'),
+                         '=SUMMEWENN(B2:B7;"x, y";D2:D7)+SUMME(A1:A3), fertig')
+        self.assertEqual(a("=ROUND(B2*1.25,2)"), "=RUNDEN(B2*1,25;2)")
+        self.assertEqual(a('=ARBEITSTAG.INTL(B1;90;"0100001";D1:D3)'), '=ARBEITSTAG.INTL(B1;90;"0100001";D1:D3)')
+        self.assertEqual(a("Kein Formeltext, A1,B1"), "Kein Formeltext, A1,B1")
+
+
 class Herunterladen(unittest.TestCase):
     """Download-Logik mit nachgebildeten GitHub/Hugging-Face-Antworten (ohne Internet)."""
 

@@ -25,7 +25,12 @@
   .marke.ja { background: #dcefe3; color: var(--gruen); } .marke.nein { background: #eceef1; color: var(--grau); }
   #detail .feld { margin-bottom: 8px; } #detail .titel { font-weight: 600; color: var(--grau); font-size: 12px; }
   code, .formel { font-family: Consolas, monospace; background: #f0f2f4; padding: 2px 5px; border-radius: 3px; }
-  .erklaerung, #antwort { white-space: pre-wrap; }
+  .erklaerung p, #antwort p { margin: 0 0 6px; }
+  .fzeile { display: flex; align-items: center; gap: 8px; background: #f0f4f1; border: 1px solid #cfe0d5;
+            border-radius: 5px; padding: 6px 8px; margin: 6px 0 8px; }
+  .fzeile code { flex: 1; background: none; padding: 0; font-size: 14px; overflow-wrap: anywhere; }
+  .fzeile button { padding: 2px 8px; font-size: 12px; }
+  pre.block { background: #f0f2f4; padding: 8px; border-radius: 5px; white-space: pre-wrap; margin: 6px 0; }
   button { font: inherit; padding: 6px 12px; border-radius: 5px; border: 1px solid var(--rand); background: #fff; cursor: pointer; }
   button:hover:not(:disabled) { background: #eef1f4; }
   button.haupt { background: var(--gruen); color: #fff; border-color: var(--gruen); }
@@ -147,6 +152,38 @@ async function aktion(name, daten = {}) {
   return j;
 }
 
+// Antworttext lesbar darstellen: Formelzeilen als Block mit „Kopieren“, **fett**, Listen.
+// Alles über textContent – KI-Text ist fremder Inhalt, nie HTML.
+function zeigeText(el, t) {
+  el.replaceChildren();
+  let imBlock = null;
+  for (const roh of (t || "").split("\n")) {
+    const zeile = roh.replace(/\s+$/, "");
+    if (zeile.trim().startsWith("```")) {
+      if (imBlock) { el.append(imBlock); imBlock = null; } else { imBlock = document.createElement("pre"); imBlock.className = "block"; }
+      continue;
+    }
+    if (imBlock) { imBlock.textContent += (imBlock.textContent ? "\n" : "") + zeile; continue; }
+    const kern = zeile.trim().replace(/^[`'"„]+|[`'"“]+$/g, "");
+    if (/^=[A-Za-zÄÖÜäöü]/.test(kern)) {
+      const box = document.createElement("div"); box.className = "fzeile";
+      const c = document.createElement("code"); c.textContent = kern;
+      const k = document.createElement("button"); k.textContent = "Kopieren";
+      k.onclick = async () => { try { await navigator.clipboard.writeText(kern); k.textContent = "Kopiert ✓"; } catch { k.textContent = "Strg+C"; } };
+      box.append(c, k); el.append(box); continue;
+    }
+    if (!zeile.trim()) continue;
+    const p = document.createElement("p");
+    const teile = zeile.replace(/^\s*[-*]\s+/, "• ").replace(/^#+\s*/, "").split(/\*\*(.+?)\*\*/g);
+    teile.forEach((teil, i) => {
+      if (i % 2) { const b = document.createElement("b"); b.textContent = teil; p.append(b); }
+      else p.append(teil.replace(/`/g, ""));
+    });
+    el.append(p);
+  }
+  if (imBlock) el.append(imBlock);
+}
+
 function zeigeHinweis(t, fehler) {
   const h = $("hinweis"); text(h, t); h.className = fehler ? "fehler" : "info"; h.hidden = !t;
 }
@@ -190,12 +227,12 @@ function zeichnen(z) {
     text($("d-fund"), `(${a.fundstelle})`); text($("d-frage"), a.frage);
     $("d-loesung-box").hidden = !a.formel_de; text($("d-loesung"), a.formel_de);
     $("d-ziel-box").hidden = !a.ziel_zellen.length; text($("d-ziel"), a.ziel_zellen.join(", "));
-    text($("d-erkl"), a.erklaerung);
+    zeigeText($("d-erkl"), a.erklaerung);
     text($("d-sperre"), a.sperrgrund && a.sperrgrund !== "nur Erklärung" ? `Nicht automatisch eintragbar: ${a.sperrgrund}` : "");
     $("eintragen").disabled = !a.darf || z.beschaeftigt;
     $("eintragen").hidden = z.nur_erklaeren;
   }
-  $("antwort-box").hidden = !z.antwort; text($("antwort"), z.antwort);
+  $("antwort-box").hidden = !z.antwort; zeigeText($("antwort"), z.antwort);
   // nur beim Beginn einer neuen Antwort hinscrollen, nicht bei jedem neuen Wort
   if (z.antwort && !letzteAntwort) $("antwort-box").scrollIntoView({ behavior: "smooth", block: "start" });
   letzteAntwort = z.antwort;
