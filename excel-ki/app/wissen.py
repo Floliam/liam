@@ -23,8 +23,13 @@ def _text() -> str:
         return f.read()
 
 
-def basis() -> str:
-    return _text().split("\n# THEMEN", 1)[0].strip()
+def basis(ohne_beispiele: bool = False) -> str:
+    """ohne_beispiele=True für die Blatt-Analyse: Beispiele würde ein kleines Modell
+    sonst als „Aufgabe“ abschreiben (passiert wirklich)."""
+    text = _text().split("\n# THEMEN", 1)[0].strip()
+    if ohne_beispiele:
+        text = re.sub(r"\n## Beispiele.*?(?=\n## )", "\n", text, flags=re.DOTALL)
+    return text
 
 
 @lru_cache(maxsize=1)

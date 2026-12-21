@@ -25,10 +25,10 @@ HIER = os.path.dirname(os.path.abspath(__file__))
 STICK = os.path.dirname(HIER)  # Ordner excel-ki auf dem USB-Stick
 
 
-def system_prompt() -> str:
+def system_prompt(analyse: bool = False) -> str:
     # nur der feste Basisteil; passende Themen hängen die Prompts aus aufgaben.py an
     from wissen import basis
-    return basis()
+    return basis(ohne_beispiele=analyse)
 
 
 class LokaleKI:
@@ -183,7 +183,7 @@ class LokaleKI:
         (Antwort erscheint Wort für Wort im Fenster)."""
         self.starten()
         nutzlast = {
-            "messages": [{"role": "system", "content": system_prompt()},
+            "messages": [{"role": "system", "content": system_prompt(analyse=json_modus)},
                          {"role": "user", "content": inhalt}],
             "temperature": 0.1,
             "max_tokens": max_tokens,
@@ -274,7 +274,7 @@ class ClaudeKI:
         antwort = self.client.beta.messages.create(
             model=self.cfg.get("modell", "claude-opus-5-5"),
             max_tokens=16000,
-            system=system_prompt(),
+            system=system_prompt(analyse=schema is not None),
             messages=[{"role": "user", "content": text}],
             output_config=output_config,
             # Falls ein Sicherheitsfilter ablehnt, übernimmt automatisch ein anderes Modell

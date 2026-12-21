@@ -125,7 +125,12 @@ class Steuerung:
                 self.setzen(status=status)
             return
         self.schnappschuss = s
-        status = f"{s['mappe']} · {s['blatt']} · markiert {s['auswahl']} · {len(s['zellen'])} Zellen"
+        extra = [f"{len(s[k])} {name}" for k, name in (("textfelder", "Textfeld(er)"), ("notizen", "Notiz(en)"),
+                                                         ("diagramme", "Diagramm(e)")) if s.get(k)]
+        if s.get("blaetter"):
+            extra.append(f"{len(s['blaetter'])} Blätter")
+        status = (f"{s['mappe']} · {s['blatt']} · markiert {s['auswahl']} · {len(s['zellen'])} Zellen"
+                  + "".join(" · " + e for e in extra))
         if status != self.z["status"]:
             self.setzen(status=status)
         abdruck = s.fingerabdruck()
@@ -170,12 +175,14 @@ class Steuerung:
 
         def arbeit():
             aufgaben = antwort_lesen(self.ki.analysieren(analyse_prompt(s), live=fortschritt), s["blatt"],
-                                     s.get("blaetter"))
+                                     s.get("blaetter"), schnappschuss=s)
             self.setzen(meldung="")
             for a in aufgaben:
                 a["darf"] = not a["sperrgrund"] and not self.cfg["nur_erklaeren"]
             if not aufgaben:
-                self.setzen(meldung="Keine Aufgabe im Blatt gefunden.")
+                self.setzen(meldung="Die KI hat keine passende Aufgabe gefunden. Tipp: Aufgabe markieren und "
+                                    "unten fragen, z. B. „Wie löse ich die Aufgabe im Textfeld?“, "
+                                    "oder einen Screenshot davon einfügen.")
             return aufgaben
 
         self._im_hintergrund(arbeit, "aufgaben")

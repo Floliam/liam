@@ -21,7 +21,7 @@ ANTWORT = {"aufgaben": [
      "formel_de": "=B2*C2", "erklaerung": "D2 anklicken, =B2*C2 eingeben, nach unten ziehen."},
     {"frage": "Summe", "fundstelle": "A7", "aktion": "formel", "ziel_zellen": ["A1"],
      "inhalt_en": ["=SUMME(D2:D4)"], "formel_de": "=SUMME(D2:D4)", "erklaerung": "…"},
-    {"frage": "Diagramm", "fundstelle": "A9", "aktion": "nur_erklaerung", "ziel_zellen": [],
+    {"frage": "Diagramm", "fundstelle": "A6", "aktion": "nur_erklaerung", "ziel_zellen": [],
      "inhalt_en": [], "formel_de": "", "erklaerung": "Einfügen > Diagramm"},
 ]}
 

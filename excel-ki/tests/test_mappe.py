@@ -64,6 +64,40 @@ class Mappe(unittest.TestCase):
         self.assertIn("unbekanntes Blatt", b["sperrgrund"])
 
 
+class ErfundeneAufgaben(unittest.TestCase):
+    """Echter Fehler am Uni-PC: Die KI hat das Beispiel aus ihrer Anleitung („Übersicht!B2 …
+    Januar, Februar, März“) als Aufgabe ausgegeben. So etwas wird jetzt verworfen."""
+
+    def test_abgeschriebenes_beispiel_wird_verworfen(self):
+        import json
+        q = DemoQuelle()
+        q.mappe, q.mappen_daten = "Klausur.xlsx", {"Aufgabe1": {"A1": "Projektstart", "B1": "01.08.2021",
+                                                               "A2": "Projektende"}}
+        q.mappen_notizen = {"Aufgabe1": {}}
+        q.aktivieren("Aufgabe1")
+        s = q.lesen()
+        s["textfelder"] = {"D3 (Textfeld)": "Sie planen 90 Arbeitstage, Sonntag und Dienstag geschlossen.\n"
+                                            "Auf welches Datum fällt das geplante Projektende?"}
+        roh = json.dumps({"aufgaben": [
+            {"frage": "Was gebe ich in Übersicht!B2 ein, um B2 aus Januar, Februar und März zu addieren?",
+             "fundstelle": "Übersicht!B2", "aktion": "formel", "ziel_zellen": ["B2"],
+             "inhalt_en": ["=SUM(Januar!B2,Februar!B2,März!B2)"], "formel_de": "", "erklaerung": ""},
+            {"frage": "Auf welches Datum fällt das Projektende nach 90 Arbeitstagen?", "fundstelle": "D3",
+             "aktion": "formel", "ziel_zellen": ["B2"], "inhalt_en": ['=WORKDAY.INTL(B1,90,"0100001")'],
+             "formel_de": "", "erklaerung": ""}]})
+        aufgaben = antwort_lesen(roh, "Aufgabe1", ["Aufgabe1"], schnappschuss=s)
+        self.assertEqual([a["fundstelle"] for a in aufgaben], ["D3"])
+        self.assertIsNone(aufgaben[0]["sperrgrund"])
+
+    def test_analyse_ohne_beispiele_aber_mit_aufgabenliste(self):
+        import ki
+        from aufgaben import analyse_prompt
+        self.assertNotIn("Übersicht!B2", ki.system_prompt(analyse=True))
+        s = kursmappe().lesen()
+        self.assertIn("DIESE AUFGABEN STEHEN WIRKLICH IN DER DATEI", analyse_prompt(s))
+        self.assertIn("[Anleitung!A3]", analyse_prompt(s))
+
+
 class Themenwissen(unittest.TestCase):
     def test_passende_themen(self):
         self.assertEqual(wissen.themen_namen("Wie ändere ich die Wertfeldeinstellungen?")[0], "PivotTable")

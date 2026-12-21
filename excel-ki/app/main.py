@@ -60,7 +60,7 @@ def pruefen(quelle, ki):
         print(f"   {adr}: {t[:80]}")
     print(f"3) KI ({ki.name}) analysiert das Blatt … (beim ersten Mal 1–3 Minuten)")
     try:
-        for a in antwort_lesen(ki.analysieren(analyse_prompt(s)), s["blatt"], s.get("blaetter")):
+        for a in antwort_lesen(ki.analysieren(analyse_prompt(s)), s["blatt"], s.get("blaetter"), schnappschuss=s):
             print(f"\n   [{a['fundstelle']}] {a['frage']}")
             print(f"   Lösung: {a['formel_de']}  →  {a['ziel_zellen']}  {a['inhalt_en']}")
             print(f"   Eintragbar: {'ja' if not a['sperrgrund'] else 'nein (' + a['sperrgrund'] + ')'}")
