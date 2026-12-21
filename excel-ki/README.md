@@ -71,6 +71,12 @@ eines, damit der Arbeitsspeicher reicht).
 | mit Screenshot | + ~30–60 s | + ~1–2 Min |
 | Qualität | gut bei Standardaufgaben | deutlich besser bei kniffligen Aufgaben |
 
+**Warum dauert es?** Die KI rechnet nur mit dem Prozessor (keine Grafikkarte, kein Internet).
+Damit das Warten erträglich ist: Antworten erscheinen **Wort für Wort**, sobald die KI zu
+schreiben beginnt; gleich bleibende Teile (Excel-Regeln, unverändertes Blatt) liest sie nur
+einmal und verwendet sie bei der nächsten Frage wieder; „Blatt jetzt prüfen“ liefert zuerst
+kurze Lösungen – **„Ausführlich erklären“** bei einer Aufgabe holt die lange Fassung.
+
 Beim **ersten** Start bzw. nach dem Umschalten lädt das Modell zusätzlich vom Stick in den
 Arbeitsspeicher (schnell ~20 s, gründlich bis ~2 Min). Für beide Modelle braucht der Stick
 ca. **12 GB** frei; reicht der Platz nicht, lädt `EINRICHTEN.bat` nur „schnell“.

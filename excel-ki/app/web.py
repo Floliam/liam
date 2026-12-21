@@ -25,7 +25,7 @@ import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from aufgaben import analyse_prompt, antwort_lesen, bild_prompt, frage_prompt, kandidaten
+from aufgaben import analyse_prompt, antwort_lesen, bild_prompt, detail_prompt, frage_prompt, kandidaten
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 PORT = 47811
@@ -163,8 +163,13 @@ class Steuerung:
             raise RuntimeError("Noch kein Excel-Blatt gelesen.")
         self.setzen(nachfrage=None)
 
+        def fortschritt(text_bisher: str) -> None:
+            n = text_bisher.count('"frage"')
+            self.setzen(meldung=f"KI schreibt … {n} Aufgabe(n) bisher" if n else "KI liest das Blatt …")
+
         def arbeit():
-            aufgaben = antwort_lesen(self.ki.analysieren(analyse_prompt(s)), s["blatt"])
+            aufgaben = antwort_lesen(self.ki.analysieren(analyse_prompt(s), live=fortschritt), s["blatt"])
+            self.setzen(meldung="")
             for a in aufgaben:
                 a["darf"] = not a["sperrgrund"] and not self.cfg["nur_erklaeren"]
             if not aufgaben:
@@ -181,7 +186,7 @@ class Steuerung:
         if not text:
             raise RuntimeError("Bitte eine Frage eingeben.")
         s = self.schnappschuss
-        self._im_hintergrund(lambda: self.ki.fragen(frage_prompt(s, text)), "antwort")
+        self._antwort_live(lambda live: self.ki.fragen(frage_prompt(s, text), live=live))
 
     def bild_fragen(self, daten: dict) -> None:
         bild = str(daten.get("bild", ""))
@@ -191,7 +196,26 @@ class Steuerung:
             raise RuntimeError("Das Bild ist zu groß.")
         text = str(daten.get("text", "")).strip()[:1000]
         s = self.schnappschuss
-        self._im_hintergrund(lambda: self.ki.bild_fragen(bild_prompt(s, text), bild), "antwort")
+        self._antwort_live(lambda live: self.ki.bild_fragen(bild_prompt(s, text), bild, live=live))
+
+    def detail(self, daten: dict) -> None:
+        """„Ausführlich erklären“ zu einer erkannten Aufgabe."""
+        try:
+            a = self.z["aufgaben"][int(daten.get("nr"))]
+        except (TypeError, ValueError, IndexError):
+            raise RuntimeError("Unbekannte Aufgabe.")
+        s = self.schnappschuss
+        self._antwort_live(lambda live: self.ki.fragen(detail_prompt(s, a), live=live))
+
+    def _antwort_live(self, anfrage) -> None:
+        """Antwort erscheint schon während die KI schreibt (Wort für Wort)."""
+        def live(text_bisher: str) -> None:
+            self.setzen(antwort=text_bisher)
+
+        if self.z["beschaeftigt"]:
+            raise RuntimeError("Die KI arbeitet noch – bitte kurz warten.")
+        self.setzen(antwort="")  # alte Antwort weg, bevor die neue zu schreiben beginnt
+        self._im_hintergrund(lambda: anfrage(live), "antwort")
 
     def modell(self, daten: dict) -> None:
         mid = str(daten.get("id", ""))
@@ -263,7 +287,7 @@ def handler_bauen(st: Steuerung, token: str, port: int):
     aktionen = {"analysieren": st.analysieren, "ablehnen": st.ablehnen, "fragen": st.fragen,
                 "vorschau": st.vorschau, "eintragen": st.eintragen,
                 "rueckgaengig": st.rueckgaengig, "beenden": st.beenden,
-                "bild_fragen": st.bild_fragen, "modell": st.modell}
+                "bild_fragen": st.bild_fragen, "modell": st.modell, "detail": st.detail}
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *a):

@@ -234,6 +234,19 @@ class LokaleModelle(unittest.TestCase):
             inhalt = gesendet["messages"][1]["content"]
             self.assertEqual(inhalt[1], {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64,AAAA"}})
 
+            # Live-Antwort (Server-Sent Events) wird Stück für Stück zusammengesetzt
+            class Strom(Antwort):
+                def __iter__(self):
+                    for t in ["1. ", "Zelle ", "anklicken"]:
+                        yield f'data: {json.dumps({"choices": [{"delta": {"content": t}}]})}\n'.encode()
+                    yield b"data: [DONE]\n"
+
+            teile = []
+            with mock.patch.object(k, "starten"), \
+                    mock.patch.object(ki.urllib.request, "urlopen", lambda req, timeout=None: Strom()):
+                self.assertEqual(k.fragen("Frage", live=teile.append), "1. Zelle anklicken")
+            self.assertEqual(teile[-1], "1. Zelle anklicken")
+
             k.aktuell = "alt"
             with self.assertRaises(RuntimeError):
                 k.bild_fragen("Erkläre", "data:image/jpeg;base64,AAAA")

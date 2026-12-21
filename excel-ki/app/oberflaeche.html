@@ -87,6 +87,7 @@
     <div class="feld" id="d-sperre" style="color:var(--grau)"></div>
     <div class="reihe">
       <button class="haupt" id="eintragen">In Excel eintragen</button>
+      <button id="ausfuehrlich">Ausführlich erklären</button>
       <button id="zurueck">Rückgängig</button>
     </div>
   </section>
@@ -153,7 +154,9 @@ function zeigeHinweis(t, fehler) {
 function zeichnen(z) {
   text($("ki"), "· KI: " + z.ki + (z.nur_erklaeren ? " · nur erklären" : "") + " · Version " + z.programm);
   text($("status"), z.status); $("status").className = z.beschaeftigt ? "denkt" : "";
-  if (z.beschaeftigt) zeigeHinweis("KI denkt nach … (schnell: ~30 s, gründlich: 1–2 Min, mit Bild länger; beim ersten Mal kommt das Laden dazu)", false);
+  if (z.beschaeftigt && z.meldung) zeigeHinweis(z.meldung, false);
+  else if (z.beschaeftigt && z.antwort) zeigeHinweis("KI schreibt …", false);
+  else if (z.beschaeftigt) zeigeHinweis("KI denkt nach … (schnell: ~30 s, gründlich: 1–2 Min, mit Bild länger; beim ersten Mal kommt das Laden dazu)", false);
   else if (z.fehler) zeigeHinweis(z.fehler, true);
   else zeigeHinweis(z.meldung, false);
 
@@ -193,9 +196,11 @@ function zeichnen(z) {
     $("eintragen").hidden = z.nur_erklaeren;
   }
   $("antwort-box").hidden = !z.antwort; text($("antwort"), z.antwort);
-  if (z.antwort && z.antwort !== letzteAntwort) $("antwort-box").scrollIntoView({ behavior: "smooth", block: "start" });
+  // nur beim Beginn einer neuen Antwort hinscrollen, nicht bei jedem neuen Wort
+  if (z.antwort && !letzteAntwort) $("antwort-box").scrollIntoView({ behavior: "smooth", block: "start" });
   letzteAntwort = z.antwort;
-  $("pruefen").disabled = $("fragen").disabled = $("bild-los").disabled = $("modell").disabled = z.beschaeftigt;
+  $("pruefen").disabled = $("fragen").disabled = $("bild-los").disabled = $("modell").disabled =
+    $("ausfuehrlich").disabled = z.beschaeftigt;
 
   const sel = $("modell"); sel.hidden = !(z.modelle && z.modelle.length > 1); sel.replaceChildren();
   for (const m of z.modelle || []) {
@@ -215,6 +220,7 @@ $("ja").onclick = () => aktion("analysieren");
 $("pruefen").onclick = () => aktion("analysieren");
 $("nein").onclick = () => aktion("ablehnen");
 $("zurueck").onclick = () => aktion("rueckgaengig");
+$("ausfuehrlich").onclick = () => aktion("detail", { nr: gewaehlt });
 $("fragen").onclick = async () => {
   const t = $("frage").value.trim(); if (!t) return;
   const j = await aktion("fragen", { text: t }); if (j.ok) $("frage").value = "";
@@ -287,7 +293,8 @@ $("bild-los").onclick = () => {
   aktion("bild_fragen", { bild: bildDaten, text: $("bild-frage").value.trim() });
 };
 
-abfragen(); setInterval(abfragen, 1000);
+// während die KI schreibt öfter nachsehen, damit der Text flüssig erscheint
+(function schleife() { abfragen().finally(() => setTimeout(schleife, zustand && zustand.beschaeftigt ? 300 : 1000)); })();
 </script>
 </body>
 </html>

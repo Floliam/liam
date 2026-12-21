@@ -29,14 +29,19 @@ ANTWORT = {"aufgaben": [
 class ScheinKI:
     name = "Schein-KI"
 
-    def analysieren(self, prompt):
+    def analysieren(self, prompt, live=None):
         assert "BLATTINHALT" in prompt
+        if live:
+            live('{"aufgaben":[{"frage":"x"')
         return json.dumps(ANTWORT)
 
-    def fragen(self, prompt):
-        return "Antwort auf: " + prompt.split("»")[1].split("«")[0]
+    def fragen(self, prompt, live=None):
+        antwort = "Antwort auf: " + prompt.split("»")[1].split("«")[0]
+        if live:
+            live(antwort[:5])  # Teilantwort während des Schreibens
+        return antwort
 
-    def bild_fragen(self, prompt, bild):
+    def bild_fragen(self, prompt, bild, live=None):
         assert "Schritt für Schritt" in prompt and bild.startswith("data:image/")
         return "Auf dem Bild: Aufgabe 1 …"
 
@@ -107,7 +112,10 @@ class WebTest(unittest.TestCase):
         self.assertFalse(self.post("eintragen", {"nr": 2})["ok"])
         # 6. Eigene Frage
         self.post("fragen", {"text": "Wie runde ich?"})
-        self.warten(lambda z: z["antwort"] == "Antwort auf: Wie runde ich?")
+        self.warten(lambda z: z["antwort"] == "Antwort auf: Wie runde ich?" and not z["beschaeftigt"])
+        # 7. Ausführlich erklären zu Aufgabe 3 (Diagramm)
+        self.assertTrue(self.post("detail", {"nr": 2})["ok"])
+        self.warten(lambda z: z["antwort"].startswith("Antwort auf: Erkläre ausführlich") and not z["beschaeftigt"])
 
     def test_schutz(self):
         self.assertEqual(self.post("rueckgaengig", token="falsch"), {"http": 403})

@@ -166,13 +166,18 @@ class LokaleKI:
             self.prozess.terminate()
 
     # --- Anfragen ---------------------------------------------------------------
-    def _chat(self, inhalt, json_modus: bool) -> str:
+    def _chat(self, inhalt, json_modus: bool, live=None, max_tokens: int = 2500) -> str:
+        """live: Funktion, die den bisherigen Text bekommt, während die KI noch schreibt
+        (Antwort erscheint Wort für Wort im Fenster)."""
         self.starten()
         nutzlast = {
             "messages": [{"role": "system", "content": system_prompt()},
                          {"role": "user", "content": inhalt}],
             "temperature": 0.1,
-            "max_tokens": 2500,
+            "max_tokens": max_tokens,
+            # gleicher Anfang (Regeln, Blatt) wird nur einmal gelesen und dann wiederverwendet
+            "cache_prompt": True,
+            "stream": live is not None,
         }
         if json_modus:
             # llama.cpp erzwingt damit gültiges JSON nach dem Schema
@@ -182,22 +187,42 @@ class LokaleKI:
             headers={"Content-Type": "application/json"},
         )
         with urllib.request.urlopen(anfrage, timeout=900) as r:
-            antwort = json.load(r)
-        return antwort["choices"][0]["message"]["content"]
+            if live is None:
+                return json.load(r)["choices"][0]["message"]["content"]
+            teile, zuletzt = [], 0.0
+            for zeile in r:  # Server-Sent Events: "data: {...}"
+                zeile = zeile.decode("utf-8", "replace").strip()
+                if not zeile.startswith("data:"):
+                    continue
+                daten = zeile[5:].strip()
+                if daten == "[DONE]":
+                    break
+                try:
+                    stueck = json.loads(daten)["choices"][0].get("delta", {}).get("content") or ""
+                except (ValueError, KeyError, IndexError):
+                    continue
+                teile.append(stueck)
+                if time.time() - zuletzt > 0.25:  # Fenster nicht mit Updates fluten
+                    zuletzt = time.time()
+                    live("".join(teile))
+            text = "".join(teile)
+            live(text)
+            return text
 
-    def analysieren(self, prompt: str) -> str:
-        return self._chat(prompt, json_modus=True)
+    def analysieren(self, prompt: str, live=None) -> str:
+        return self._chat(prompt, json_modus=True, live=live, max_tokens=3500)
 
-    def fragen(self, prompt: str) -> str:
-        return self._chat(prompt, json_modus=False)
+    def fragen(self, prompt: str, live=None) -> str:
+        return self._chat(prompt, json_modus=False, live=live, max_tokens=1500)
 
-    def bild_fragen(self, prompt: str, bild_dataurl: str) -> str:
+    def bild_fragen(self, prompt: str, bild_dataurl: str, live=None) -> str:
         if not self.kann_bilder():
             name = (self.modelle().get(self.aktuell) or {}).get("name", "?")
             raise RuntimeError(f"Das Modell „{name}“ kann keine Bilder lesen. Oben auf ein Gemma-Modell "
                                "umschalten (bzw. EINRICHTEN.bat am PC mit Internet ausführen).")
         return self._chat([{"type": "text", "text": prompt},
-                           {"type": "image_url", "image_url": {"url": bild_dataurl}}], json_modus=False)
+                           {"type": "image_url", "image_url": {"url": bild_dataurl}}],
+                          json_modus=False, live=live, max_tokens=1500)
 
 
 class ClaudeKI:
@@ -248,13 +273,13 @@ class ClaudeKI:
             raise RuntimeError("Claude hat die Anfrage abgelehnt.")
         return "".join(b.text for b in antwort.content if b.type == "text")
 
-    def analysieren(self, prompt: str) -> str:
+    def analysieren(self, prompt: str, live=None) -> str:
         return self._anfrage(prompt, ANTWORT_SCHEMA)
 
-    def fragen(self, prompt: str) -> str:
+    def fragen(self, prompt: str, live=None) -> str:
         return self._anfrage(prompt, None)
 
-    def bild_fragen(self, prompt: str, bild_dataurl: str) -> str:
+    def bild_fragen(self, prompt: str, bild_dataurl: str, live=None) -> str:
         kopf, daten = bild_dataurl.split(",", 1)
         typ = kopf.split(";")[0].removeprefix("data:")
         return self._anfrage([{"type": "image", "source": {"type": "base64", "media_type": typ, "data": daten}},
