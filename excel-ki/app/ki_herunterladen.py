@@ -186,11 +186,16 @@ def modell_laden(mid: str) -> bool:
 def main() -> None:
     import argparse
     p = argparse.ArgumentParser()
-    p.add_argument("--modelle", default="schnell,gruendlich",
-                   help="welche Modelle laden, z. B. schnell,gruendlich (Standard: beide)")
+    p.add_argument("--modelle", nargs="+", default=["schnell", "gruendlich"],
+                   help="welche Modelle laden: schnell gruendlich (auch mit Komma; Standard: beide)")
     p.add_argument("--modell", help=argparse.SUPPRESS)  # alte Aufrufe (EINRICHTEN.bat bis 17.8)
     args = p.parse_args()
-    gewuenscht = [x.strip() for x in args.modelle.split(",") if x.strip() in MODELLE]
+    # PowerShell zerlegt „schnell,gruendlich“ am Komma – beide Schreibweisen annehmen
+    gewuenscht = [x.strip() for teil in args.modelle for x in teil.split(",") if x.strip() in MODELLE]
+    try:
+        import ssl  # noqa: F401  (ohne SSL kein https-Download)
+    except ImportError:
+        sys.exit("Python auf dem Stick ist unvollständig (SSL fehlt). Ordner python löschen und EINRICHTEN.bat neu starten.")
     try:
         llama_laden()
         ok = [mid for mid in gewuenscht if modell_laden(mid)]

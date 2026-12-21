@@ -37,9 +37,21 @@ try {
     }
 
     Schritt '2/4  Python (portabel, nur auf dem Stick)'
+    $PyOk = $false
     if (Test-Path $Py) {
-        Write-Host 'schon vorhanden'
-    } else {
+        # Pruefen, ob Python vollstaendig ist (ohne SSL keine Downloads)
+        PyRun -c "import ssl, json, urllib.request" 2>$null
+        if ($LASTEXITCODE -eq 0) {
+            $PyOk = $true
+            Write-Host 'schon vorhanden'
+        } else {
+            Write-Host 'Python auf dem Stick ist unvollstaendig (SSL fehlt) - wird neu geladen ...' -ForegroundColor Yellow
+        }
+    }
+    if (-not $PyOk) {
+        # laufende Excel-KI vom Stick beenden, sonst ist der Ordner python gesperrt
+        Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path -like "$Stick\*" } |
+            Stop-Process -Force -ErrorAction SilentlyContinue
         $Index = Invoke-RestMethod 'https://api.nuget.org/v3-flatcontainer/python/index.json'
         $Ver = $Index.versions | Where-Object { $_ -match '^3\.13\.\d+$' } | Select-Object -Last 1
         Write-Host "lade Python $Ver (ca. 15 MB) ..."
@@ -69,7 +81,7 @@ try {
     }
 
     Schritt '4/4  KI: llama.cpp + Gemma 3 4B "schnell" + Gemma 3 12B "gruendlich" (ca. 11,5 GB - das dauert)'
-    PyRun app\ki_herunterladen.py --modelle schnell,gruendlich
+    PyRun app\ki_herunterladen.py
     if ($LASTEXITCODE -ne 0) { throw 'Download der KI fehlgeschlagen. EINRICHTEN.bat einfach erneut starten - es wird fortgesetzt.' }
 
     Write-Host ''
